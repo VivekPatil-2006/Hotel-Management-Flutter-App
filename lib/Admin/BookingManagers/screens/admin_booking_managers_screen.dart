@@ -145,12 +145,11 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
         actions: <Widget>[
-          if (!isSmallScreen) // Hide add button in app bar on small screens
-            IconButton(
-              onPressed: () => _openCreate(),
-              icon: const Icon(Icons.add),
-              tooltip: 'Add Manager',
-            ),
+          IconButton(
+            onPressed: () => _openCreate(),
+            icon: const Icon(Icons.add),
+            tooltip: 'Add Manager',
+          ),
         ],
       ),
       drawer: const AdminDrawer(currentRoute: AdminDrawer.routeBookingManagers),
@@ -237,7 +236,7 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openCreate(),
         icon: const Icon(Icons.add),
-        label: Text(isSmallScreen ? 'Add' : 'Add Manager'),
+        label: const Text('Add Booking Manager'),
       ),
     );
   }

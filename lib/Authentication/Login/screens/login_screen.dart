@@ -96,15 +96,40 @@ class _LoginScreenState extends State<LoginScreen> {
               mainAxisSize: MainAxisSize.min,
               children: <Widget>[
                 Column(
-                  children: const <Widget>[
-                    Icon(Icons.apartment_rounded, size: 56),
-                    SizedBox(height: 10),
-                    Text(
-                      'HotelDesk',
-                      style: TextStyle(fontSize: 28, fontWeight: FontWeight.bold),
+                  children: <Widget>[
+                    // 🔥 Logo
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(16),
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.black.withOpacity(0.1),
+                            blurRadius: 10,
+                            offset: const Offset(0, 4),
+                          ),
+                        ],
+                      ),
+                      child: Image.asset(
+                        'assets/logo.png',
+                        width: 70,
+                        height: 70,
+                        fit: BoxFit.contain,
+                      ),
                     ),
-                    SizedBox(height: 4),
-                    Text('Hotel Reservation Management System'),
+
+                    const SizedBox(height: 12),
+
+                    // 🔥 App Title
+                    const Text(
+                      'Hotel Reservation Management System',
+                      textAlign: TextAlign.center,
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ],
                 ),
                 const SizedBox(height: 20),
@@ -121,7 +146,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             style: TextStyle(fontSize: 22, fontWeight: FontWeight.w600),
                           ),
                           const SizedBox(height: 4),
-                          const Text('Enter your credentials to access the dashboard'),
+                          const Text('Enter your credentials...'),
                           const SizedBox(height: 18),
                           DropdownButtonFormField<LoginRole>(
                             initialValue: _selectedRole,

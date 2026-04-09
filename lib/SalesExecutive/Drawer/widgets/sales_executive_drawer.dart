@@ -50,7 +50,8 @@ class SalesExecutiveDrawer extends StatelessWidget {
                   accountName: const Text('Sales Executive'),
                   accountEmail: const Text('sales@hotelagent.com'),
                   currentAccountPicture: const CircleAvatar(
-                    child: Icon(Icons.person),
+                    backgroundImage: AssetImage('assets/sales_executive.png'), // ✅ your logo
+                    backgroundColor: Colors.white, // optional (good contrast)
                   ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.primary,
@@ -106,13 +107,13 @@ class SalesExecutiveDrawer extends StatelessWidget {
                   route: routeMeetingFollowUp,
                   screen: const SalesExecutiveMeetingFollowUpsScreen(),
                 ),
-                _tile(
-                  context: context,
-                  title: 'Import Visit Report',
-                  icon: Icons.upload_file,
-                  route: routeImportVisitReport,
-                  screen: const SalesExecutiveImportVisitReportScreen(),
-                ),
+                // _tile(
+                //   context: context,
+                //   title: 'Import Visit Report',
+                //   icon: Icons.upload_file,
+                //   route: routeImportVisitReport,
+                //   screen: const SalesExecutiveImportVisitReportScreen(),
+                // ),
               ],
             ),
           ),

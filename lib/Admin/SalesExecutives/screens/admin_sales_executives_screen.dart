@@ -138,21 +138,15 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(
-          'Sales Executives',
-          style: TextStyle(
-            fontSize: isSmallScreen ? 18 : 20,
-          ),
-        ),
+        title: const Text('Sales Executives'),
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
         actions: <Widget>[
-          if (!isSmallScreen) // Hide add button in app bar on small screens
-            IconButton(
-              onPressed: () => _openCreate(),
-              icon: const Icon(Icons.add),
-              tooltip: 'Add Executive',
-            ),
+          IconButton(
+            onPressed: () => _openCreate(),
+            icon: const Icon(Icons.add),
+            tooltip: 'Add Executive',
+          ),
         ],
       ),
       drawer: const AdminDrawer(currentRoute: AdminDrawer.routeSalesExecutives),
@@ -178,35 +172,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
             child: _isLoading
                 ? const Center(child: CircularProgressIndicator())
                 : filtered.isEmpty
-                ? Center(
-              child: Column(
-                mainAxisAlignment: MainAxisAlignment.center,
-                children: [
-                  Icon(
-                    Icons.people_outline,
-                    size: isSmallScreen ? 48 : 64,
-                    color: Colors.grey.shade400,
-                  ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'No sales executives found',
-                    style: TextStyle(
-                      fontSize: isSmallScreen ? 16 : 18,
-                      color: Colors.grey.shade600,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Try adjusting your search or add a new executive',
-                    style: TextStyle(
-                      fontSize: isSmallScreen ? 12 : 14,
-                      color: Colors.grey.shade500,
-                    ),
-                    textAlign: TextAlign.center,
-                  ),
-                ],
-              ),
-            )
+                ? const Center(child: Text('No sales executives found'))
                 : LayoutBuilder(
               builder: (context, constraints) {
                 if (isMediumScreen) {
@@ -226,7 +192,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
                     },
                   );
                 } else if (width >= 900) {
-                  // Desktop: 3-column grid
+                  // Desktop: 3-4 column grid
                   return GridView.builder(
                     padding: const EdgeInsets.all(16),
                     gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
@@ -242,7 +208,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
                     },
                   );
                 } else {
-                  // Mobile: List view
+                  // Small screen: List view
                   return ListView.separated(
                     padding: EdgeInsets.fromLTRB(
                         isSmallScreen ? 8 : 12,
@@ -267,7 +233,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () => _openCreate(),
         icon: const Icon(Icons.add),
-        label: Text(isSmallScreen ? 'Add' : 'Add Executive'),
+        label: const Text('Add Sales Executive'),
       ),
     );
   }
@@ -341,8 +307,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
         trailing: Row(
           mainAxisSize: MainAxisSize.min,
           children: <Widget>[
-            _buildActionButton(
-              icon: Icons.visibility_outlined,
+            IconButton(
               onPressed: () {
                 Navigator.of(context).push(
                   MaterialPageRoute<void>(
@@ -351,21 +316,28 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
                   ),
                 );
               },
+              icon: const Icon(Icons.visibility_outlined),
+              iconSize: isSmallScreen ? 18 : 20,
               tooltip: 'View',
-              isSmallScreen: isSmallScreen,
+              padding: EdgeInsets.all(isSmallScreen ? 4 : 6),
+              constraints: const BoxConstraints(),
             ),
-            _buildActionButton(
-              icon: Icons.edit_outlined,
+            IconButton(
               onPressed: () => _openCreate(executive),
+              icon: const Icon(Icons.edit_outlined),
+              iconSize: isSmallScreen ? 18 : 20,
               tooltip: 'Edit',
-              isSmallScreen: isSmallScreen,
+              padding: EdgeInsets.all(isSmallScreen ? 4 : 6),
+              constraints: const BoxConstraints(),
             ),
-            _buildActionButton(
-              icon: Icons.delete_outline,
+            IconButton(
               onPressed: () => _deleteExecutive(executive),
+              icon: const Icon(Icons.delete_outline),
+              iconSize: isSmallScreen ? 18 : 20,
               tooltip: 'Delete',
-              isSmallScreen: isSmallScreen,
-              isDestructive: true,
+              padding: EdgeInsets.all(isSmallScreen ? 4 : 6),
+              constraints: const BoxConstraints(),
+              color: Colors.red,
             ),
           ],
         ),
@@ -394,7 +366,6 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Header with avatar and name
               Row(
                 children: [
                   CircleAvatar(
@@ -438,10 +409,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
                   ),
                 ],
               ),
-
               const SizedBox(height: 12),
-
-              // Location chip
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                 decoration: BoxDecoration(
@@ -471,24 +439,26 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
                   ],
                 ),
               ),
-
               const Spacer(),
-
-              // Action buttons
               Row(
                 mainAxisAlignment: MainAxisAlignment.end,
                 children: [
-                  _buildCardActionButton(
-                    icon: Icons.edit_outlined,
+                  IconButton(
                     onPressed: () => _openCreate(executive),
+                    icon: const Icon(Icons.edit_outlined),
+                    iconSize: isSmallScreen ? 16 : 18,
                     tooltip: 'Edit',
-                    color: Colors.blue,
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                   ),
-                  const SizedBox(width: 8),
-                  _buildCardActionButton(
-                    icon: Icons.delete_outline,
+                  const SizedBox(width: 4),
+                  IconButton(
                     onPressed: () => _deleteExecutive(executive),
+                    icon: const Icon(Icons.delete_outline),
+                    iconSize: isSmallScreen ? 16 : 18,
                     tooltip: 'Delete',
+                    padding: EdgeInsets.zero,
+                    constraints: const BoxConstraints(),
                     color: Colors.red,
                   ),
                 ],
@@ -496,50 +466,6 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
             ],
           ),
         ),
-      ),
-    );
-  }
-
-  Widget _buildActionButton({
-    required IconData icon,
-    required VoidCallback onPressed,
-    required String tooltip,
-    required bool isSmallScreen,
-    bool isDestructive = false,
-  }) {
-    return IconButton(
-      onPressed: onPressed,
-      icon: Icon(icon),
-      iconSize: isSmallScreen ? 18 : 20,
-      color: isDestructive ? Colors.red : Colors.grey.shade700,
-      tooltip: tooltip,
-      padding: EdgeInsets.all(isSmallScreen ? 4 : 6),
-      constraints: const BoxConstraints(),
-      splashRadius: isSmallScreen ? 20 : 24,
-    );
-  }
-
-  Widget _buildCardActionButton({
-    required IconData icon,
-    required VoidCallback onPressed,
-    required String tooltip,
-    required Color color,
-  }) {
-    return Container(
-      decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.1),
-        borderRadius: BorderRadius.circular(6),
-      ),
-      child: IconButton(
-        onPressed: onPressed,
-        icon: Icon(icon, color: color, size: 16),
-        tooltip: tooltip,
-        padding: EdgeInsets.zero,
-        constraints: const BoxConstraints(
-          minWidth: 32,
-          minHeight: 32,
-        ),
-        splashRadius: 20,
       ),
     );
   }

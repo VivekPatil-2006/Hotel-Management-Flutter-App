@@ -60,8 +60,9 @@ class BookingManagerDrawer extends StatelessWidget {
                 const UserAccountsDrawerHeader(
                   accountName: Text('Booking Manager'),
                   accountEmail: Text('Manage your operations'),
-                  currentAccountPicture: CircleAvatar(
-                    child: Icon(Icons.badge_outlined),
+                  currentAccountPicture: const CircleAvatar(
+                    backgroundImage: AssetImage('assets/booking_manager.png'), // ✅ your logo
+                    backgroundColor: Colors.white, // optional (good contrast)
                   ),
                 ),
                 _DrawerItem(

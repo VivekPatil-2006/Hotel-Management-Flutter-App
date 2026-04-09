@@ -49,7 +49,8 @@ class AdminDrawer extends StatelessWidget {
                   accountName: const Text('Admin User'),
                   accountEmail: const Text('admin@hotelagent.com'),
                   currentAccountPicture: const CircleAvatar(
-                    child: Icon(Icons.person),
+                    backgroundImage: AssetImage('assets/logo.png'), // ✅ your logo
+                    backgroundColor: Colors.white, // optional (good contrast)
                   ),
                   decoration: BoxDecoration(
                     color: Theme.of(context).colorScheme.primary,

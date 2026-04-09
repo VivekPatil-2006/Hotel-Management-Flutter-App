@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:hotel_management_system/Admin/Bookings/services/services.dart';
-import 'package:hotel_management_system/Admin/Drawer/widgets/admin_drawer.dart';
+// Removed drawer import since we're using back button instead
+// import 'package:hotel_management_system/Admin/Drawer/widgets/admin_drawer.dart';
 
 class AdminCreateBookingScreen extends StatefulWidget {
   const AdminCreateBookingScreen({
@@ -66,10 +67,10 @@ class _AdminCreateBookingScreenState extends State<AdminCreateBookingScreen> {
         _roomOptions = rooms;
         _mealOptions = meals;
         _selectedRoomIds.removeWhere(
-          (String id) => !_roomOptions.any((BookingOption option) => option.id == id),
+              (String id) => !_roomOptions.any((BookingOption option) => option.id == id),
         );
         _selectedMealIds.removeWhere(
-          (String id) => !_mealOptions.any((BookingOption option) => option.id == id),
+              (String id) => !_mealOptions.any((BookingOption option) => option.id == id),
         );
       });
     } catch (_) {
@@ -123,16 +124,16 @@ class _AdminCreateBookingScreenState extends State<AdminCreateBookingScreen> {
 
   double get _roomCost {
     return _roomOptions
-            .where((BookingOption option) => _selectedRoomIds.contains(option.id))
-            .fold<double>(0, (double sum, BookingOption option) => sum + option.price) *
+        .where((BookingOption option) => _selectedRoomIds.contains(option.id))
+        .fold<double>(0, (double sum, BookingOption option) => sum + option.price) *
         _nights;
   }
 
   double get _mealCost {
     final int guests = (_adults + _kids) > 0 ? (_adults + _kids) : 1;
     return _mealOptions
-            .where((BookingOption option) => _selectedMealIds.contains(option.id))
-            .fold<double>(0, (double sum, BookingOption option) => sum + option.price) *
+        .where((BookingOption option) => _selectedMealIds.contains(option.id))
+        .fold<double>(0, (double sum, BookingOption option) => sum + option.price) *
         _nights *
         guests;
   }
@@ -193,228 +194,637 @@ class _AdminCreateBookingScreenState extends State<AdminCreateBookingScreen> {
     }
   }
 
+  void _goBack() {
+    // Navigate back to the previous screen (Bookings screen)
+    Navigator.of(context).pop();
+  }
+
   @override
   Widget build(BuildContext context) {
-    final double grandTotal = _roomCost + _mealCost;
+    final Size screenSize = MediaQuery.of(context).size;
+    final bool isLargeScreen = screenSize.width >= 900;
+    final bool isMediumScreen = screenSize.width >= 600 && screenSize.width < 900;
+    final EdgeInsets screenPadding = EdgeInsets.symmetric(
+      horizontal: isLargeScreen ? 32 : (isMediumScreen ? 24 : 16),
+      vertical: 16,
+    );
 
     return Scaffold(
-      appBar: AppBar(backgroundColor: Theme.of(context).colorScheme.primary,
-          foregroundColor: Colors.white,title: const Text('Create Booking')),
-      drawer: const AdminDrawer(currentRoute: AdminDrawer.routeBookings),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: <Widget>[
-          TextField(
-            controller: _customerController,
-            decoration: const InputDecoration(
-              labelText: 'Customer Name *',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _agentId.isEmpty ? null : _agentId,
-            decoration: const InputDecoration(
-              labelText: 'Agent',
-              border: OutlineInputBorder(),
-            ),
-            items: widget.agents
-                .map(
-                  (Map<String, String> agent) => DropdownMenuItem<String>(
-                    value: agent['id'],
-                    child: Text(agent['name'] ?? ''),
+      appBar: AppBar(
+        backgroundColor: Theme.of(context).colorScheme.primary,
+        foregroundColor: Colors.white,
+        // Add leading back button
+        leading: IconButton(
+          onPressed: _goBack,
+          icon: const Icon(Icons.arrow_back),
+          tooltip: 'Back to Bookings',
+        ),
+        title: const Text('Create Booking'),
+        elevation: 2,
+      ),
+      // Remove the drawer
+      // drawer: const AdminDrawer(currentRoute: AdminDrawer.routeBookings),
+      body: SafeArea(
+        child: LayoutBuilder(
+          builder: (context, constraints) {
+            return SingleChildScrollView(
+              padding: screenPadding,
+              child: Center(
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(
+                    maxWidth: isLargeScreen ? 1200 : double.infinity,
                   ),
-                )
-                .toList(),
-            onChanged: (String? value) {
-              setState(() {
-                _agentId = value ?? '';
-              });
-            },
-          ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _hotelId.isEmpty ? null : _hotelId,
-            decoration: const InputDecoration(
-              labelText: 'Hotel *',
-              border: OutlineInputBorder(),
-            ),
-            items: widget.hotels
-                .map(
-                  (Map<String, String> hotel) => DropdownMenuItem<String>(
-                    value: hotel['id'],
-                    child: Text(hotel['name'] ?? ''),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Main content - responsive layout
+                      if (isLargeScreen)
+                        _buildTwoColumnLayout()
+                      else
+                        _buildSingleColumnLayout(),
+                    ],
                   ),
-                )
-                .toList(),
-            onChanged: (String? value) {
-              setState(() {
-                _hotelId = value ?? '';
-              });
-              _loadHotelMeta();
-            },
-          ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _selectDate(isCheckIn: true),
-                  icon: const Icon(Icons.calendar_today),
-                  label: Text(_checkIn == null ? 'Check-in *' : _toYmd(_checkIn!)),
                 ),
               ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: () => _selectDate(isCheckIn: false),
-                  icon: const Icon(Icons.calendar_today),
-                  label: Text(_checkOut == null ? 'Check-out *' : _toYmd(_checkOut!)),
-                ),
-              ),
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTwoColumnLayout() {
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Expanded(
+          flex: 3,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildCustomerAndAgentSection(),
+              const SizedBox(height: 16),
+              _buildHotelAndDatesSection(),
+              const SizedBox(height: 16),
+              _buildAdultsAndKidsSection(),
+              const SizedBox(height: 16),
+              _buildStatusSection(),
+              const SizedBox(height: 16),
+              _buildRemarksSection(),
+              const SizedBox(height: 16),
+              _buildSubmitButton(),
             ],
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: <Widget>[
-              Expanded(
-                child: TextFormField(
-                  initialValue: '1',
-                  decoration: const InputDecoration(
-                    labelText: 'Adults',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.number,
-                  onChanged: (String value) {
-                    setState(() {
-                      _adults = int.tryParse(value) ?? 1;
-                    });
-                  },
-                ),
-              ),
-              const SizedBox(width: 8),
-              Expanded(
-                child: TextFormField(
-                  initialValue: '0',
-                  decoration: const InputDecoration(
-                    labelText: 'Kids',
-                    border: OutlineInputBorder(),
-                  ),
-                  keyboardType: TextInputType.number,
-                  onChanged: (String value) {
-                    setState(() {
-                      _kids = int.tryParse(value) ?? 0;
-                    });
-                  },
-                ),
-              ),
+        ),
+        const SizedBox(width: 24),
+        Expanded(
+          flex: 2,
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              _buildRoomSelectionSection(),
+              const SizedBox(height: 24),
+              _buildMealSelectionSection(),
+              const SizedBox(height: 24),
+              _buildCostCard(),
             ],
           ),
-          const SizedBox(height: 12),
-          DropdownButtonFormField<String>(
-            initialValue: _status,
-            decoration: const InputDecoration(
-              labelText: 'Status',
-              border: OutlineInputBorder(),
-            ),
-            items: const <DropdownMenuItem<String>>[
-              DropdownMenuItem<String>(value: 'Pending', child: Text('Pending')),
-              DropdownMenuItem<String>(value: 'Confirmed', child: Text('Confirmed')),
-              DropdownMenuItem<String>(value: 'Cancelled', child: Text('Cancelled')),
-              DropdownMenuItem<String>(value: 'Completed', child: Text('Completed')),
-            ],
-            onChanged: (String? value) {
-              setState(() {
-                _status = value ?? 'Pending';
-              });
-            },
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Room Selection',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _roomOptions
-                .map(
-                  (BookingOption option) => FilterChip(
-                    label: Text('${option.name} (INR ${option.price.toStringAsFixed(0)}/day)'),
-                    selected: _selectedRoomIds.contains(option.id),
-                    onSelected: (bool selected) {
-                      setState(() {
-                        if (selected) {
-                          _selectedRoomIds.add(option.id);
-                        } else {
-                          _selectedRoomIds.remove(option.id);
-                        }
-                      });
-                    },
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-          Text(
-            'Meal Selection',
-            style: Theme.of(context).textTheme.titleSmall,
-          ),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: _mealOptions
-                .map(
-                  (BookingOption option) => FilterChip(
-                    label: Text('${option.name} (INR ${option.price.toStringAsFixed(0)}/person)'),
-                    selected: _selectedMealIds.contains(option.id),
-                    onSelected: (bool selected) {
-                      setState(() {
-                        if (selected) {
-                          _selectedMealIds.add(option.id);
-                        } else {
-                          _selectedMealIds.remove(option.id);
-                        }
-                      });
-                    },
-                  ),
-                )
-                .toList(),
-          ),
-          const SizedBox(height: 16),
-          TextField(
-            controller: _remarksController,
-            maxLines: 3,
-            decoration: const InputDecoration(
-              labelText: 'Remarks',
-              border: OutlineInputBorder(),
-            ),
-          ),
-          const SizedBox(height: 16),
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(12),
-              child: Column(
-                children: <Widget>[
-                  _costRow('Room Cost', _roomCost),
-                  _costRow('Meal Cost', _mealCost),
-                  const Divider(),
-                  _costRow('Grand Total', grandTotal, isTotal: true),
-                ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSingleColumnLayout() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _buildCustomerAndAgentSection(),
+        const SizedBox(height: 16),
+        _buildHotelAndDatesSection(),
+        const SizedBox(height: 16),
+        _buildAdultsAndKidsSection(),
+        const SizedBox(height: 16),
+        _buildStatusSection(),
+        const SizedBox(height: 16),
+        _buildRoomSelectionSection(),
+        const SizedBox(height: 16),
+        _buildMealSelectionSection(),
+        const SizedBox(height: 16),
+        _buildRemarksSection(),
+        const SizedBox(height: 16),
+        _buildCostCard(),
+        const SizedBox(height: 16),
+        _buildSubmitButton(),
+      ],
+    );
+  }
+
+  Widget _buildCustomerAndAgentSection() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isRowLayout = screenWidth >= 700;
+
+    if (isRowLayout) {
+      return Row(
+        children: [
+          Expanded(
+            child: TextField(
+              controller: _customerController,
+              decoration: const InputDecoration(
+                labelText: 'Customer Name *',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
               ),
             ),
           ),
-          const SizedBox(height: 16),
-          SizedBox(
-            height: 48,
-            child: ElevatedButton(
-              onPressed: _isSaving ? null : _create,
-              child: Text(_isSaving ? 'Creating...' : 'Create'),
+          const SizedBox(width: 12),
+          Expanded(
+            child: DropdownButtonFormField<String>(
+              initialValue: _agentId.isEmpty ? null : _agentId,
+              decoration: const InputDecoration(
+                labelText: 'Agent',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              ),
+              items: widget.agents
+                  .map(
+                    (Map<String, String> agent) => DropdownMenuItem<String>(
+                  value: agent['id'],
+                  child: Text(
+                    agent['name'] ?? '',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+                  .toList(),
+              onChanged: (String? value) {
+                setState(() {
+                  _agentId = value ?? '';
+                });
+              },
+              isExpanded: true,
+              menuMaxHeight: 300,
             ),
           ),
         ],
+      );
+    }
+
+    return Column(
+      children: [
+        TextField(
+          controller: _customerController,
+          decoration: const InputDecoration(
+            labelText: 'Customer Name *',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+        ),
+        const SizedBox(height: 12),
+        DropdownButtonFormField<String>(
+          initialValue: _agentId.isEmpty ? null : _agentId,
+          decoration: const InputDecoration(
+            labelText: 'Agent',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          items: widget.agents
+              .map(
+                (Map<String, String> agent) => DropdownMenuItem<String>(
+              value: agent['id'],
+              child: Text(
+                agent['name'] ?? '',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+              .toList(),
+          onChanged: (String? value) {
+            setState(() {
+              _agentId = value ?? '';
+            });
+          },
+          isExpanded: true,
+          menuMaxHeight: 300,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildHotelAndDatesSection() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isRowLayout = screenWidth >= 700;
+
+    if (isRowLayout) {
+      return Row(
+        children: [
+          Expanded(
+            flex: 2,
+            child: DropdownButtonFormField<String>(
+              initialValue: _hotelId.isEmpty ? null : _hotelId,
+              decoration: const InputDecoration(
+                labelText: 'Hotel *',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              ),
+              items: widget.hotels
+                  .map(
+                    (Map<String, String> hotel) => DropdownMenuItem<String>(
+                  value: hotel['id'],
+                  child: Text(
+                    hotel['name'] ?? '',
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              )
+                  .toList(),
+              onChanged: (String? value) {
+                setState(() {
+                  _hotelId = value ?? '';
+                });
+                _loadHotelMeta();
+              },
+              isExpanded: true,
+              menuMaxHeight: 300,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            flex: 3,
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _selectDate(isCheckIn: true),
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(
+                      _checkIn == null ? 'Check-in *' : _toYmd(_checkIn!),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _selectDate(isCheckIn: false),
+                    icon: const Icon(Icons.calendar_today, size: 18),
+                    label: Text(
+                      _checkOut == null ? 'Check-out *' : _toYmd(_checkOut!),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: OutlinedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        DropdownButtonFormField<String>(
+          initialValue: _hotelId.isEmpty ? null : _hotelId,
+          decoration: const InputDecoration(
+            labelText: 'Hotel *',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          items: widget.hotels
+              .map(
+                (Map<String, String> hotel) => DropdownMenuItem<String>(
+              value: hotel['id'],
+              child: Text(
+                hotel['name'] ?? '',
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+          )
+              .toList(),
+          onChanged: (String? value) {
+            setState(() {
+              _hotelId = value ?? '';
+            });
+            _loadHotelMeta();
+          },
+          isExpanded: true,
+          menuMaxHeight: 300,
+        ),
+        const SizedBox(height: 12),
+        Row(
+          children: [
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _selectDate(isCheckIn: true),
+                icon: const Icon(Icons.calendar_today, size: 18),
+                label: Text(
+                  _checkIn == null ? 'Check-in *' : _toYmd(_checkIn!),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+            const SizedBox(width: 8),
+            Expanded(
+              child: OutlinedButton.icon(
+                onPressed: () => _selectDate(isCheckIn: false),
+                icon: const Icon(Icons.calendar_today, size: 18),
+                label: Text(
+                  _checkOut == null ? 'Check-out *' : _toYmd(_checkOut!),
+                  overflow: TextOverflow.ellipsis,
+                ),
+                style: OutlinedButton.styleFrom(
+                  padding: const EdgeInsets.symmetric(vertical: 14),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ],
+    );
+  }
+
+  Widget _buildAdultsAndKidsSection() {
+    final screenWidth = MediaQuery.of(context).size.width;
+    final bool isRowLayout = screenWidth >= 500;
+
+    if (isRowLayout) {
+      return Row(
+        children: [
+          Expanded(
+            child: TextFormField(
+              initialValue: '1',
+              decoration: const InputDecoration(
+                labelText: 'Adults',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              ),
+              keyboardType: TextInputType.number,
+              onChanged: (String value) {
+                setState(() {
+                  _adults = int.tryParse(value) ?? 1;
+                });
+              },
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: TextFormField(
+              initialValue: '0',
+              decoration: const InputDecoration(
+                labelText: 'Kids',
+                border: OutlineInputBorder(),
+                contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+              ),
+              keyboardType: TextInputType.number,
+              onChanged: (String value) {
+                setState(() {
+                  _kids = int.tryParse(value) ?? 0;
+                });
+              },
+            ),
+          ),
+        ],
+      );
+    }
+
+    return Column(
+      children: [
+        TextFormField(
+          initialValue: '1',
+          decoration: const InputDecoration(
+            labelText: 'Adults',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          keyboardType: TextInputType.number,
+          onChanged: (String value) {
+            setState(() {
+              _adults = int.tryParse(value) ?? 1;
+            });
+          },
+        ),
+        const SizedBox(height: 12),
+        TextFormField(
+          initialValue: '0',
+          decoration: const InputDecoration(
+            labelText: 'Kids',
+            border: OutlineInputBorder(),
+            contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+          ),
+          keyboardType: TextInputType.number,
+          onChanged: (String value) {
+            setState(() {
+              _kids = int.tryParse(value) ?? 0;
+            });
+          },
+        ),
+      ],
+    );
+  }
+
+  Widget _buildStatusSection() {
+    return DropdownButtonFormField<String>(
+      initialValue: _status,
+      decoration: const InputDecoration(
+        labelText: 'Status',
+        border: OutlineInputBorder(),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+      ),
+      items: const <DropdownMenuItem<String>>[
+        DropdownMenuItem<String>(value: 'Pending', child: Text('Pending')),
+        DropdownMenuItem<String>(value: 'Confirmed', child: Text('Confirmed')),
+        DropdownMenuItem<String>(value: 'Cancelled', child: Text('Cancelled')),
+        DropdownMenuItem<String>(value: 'Completed', child: Text('Completed')),
+      ],
+      onChanged: (String? value) {
+        setState(() {
+          _status = value ?? 'Pending';
+        });
+      },
+      isExpanded: true,
+    );
+  }
+
+  Widget _buildRoomSelectionSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Room Selection',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_roomOptions.isEmpty && _hotelId.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: Text('No rooms available for this hotel'),
+            ),
+          )
+        else if (_roomOptions.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: Text('Select a hotel to view rooms'),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _roomOptions.map((BookingOption option) {
+              return FilterChip(
+                label: Text(
+                  '${option.name} (₹${option.price.toStringAsFixed(0)}/day)',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                selected: _selectedRoomIds.contains(option.id),
+                onSelected: (bool selected) {
+                  setState(() {
+                    if (selected) {
+                      _selectedRoomIds.add(option.id);
+                    } else {
+                      _selectedRoomIds.remove(option.id);
+                    }
+                  });
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildMealSelectionSection() {
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Text(
+          'Meal Selection',
+          style: Theme.of(context).textTheme.titleMedium?.copyWith(
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_mealOptions.isEmpty && _hotelId.isNotEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: Text('No meal plans available for this hotel'),
+            ),
+          )
+        else if (_mealOptions.isEmpty)
+          Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              border: Border.all(color: Colors.grey.shade300),
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: Text('Select a hotel to view meal plans'),
+            ),
+          )
+        else
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: _mealOptions.map((BookingOption option) {
+              return FilterChip(
+                label: Text(
+                  '${option.name} (₹${option.price.toStringAsFixed(0)}/person)',
+                  overflow: TextOverflow.ellipsis,
+                ),
+                selected: _selectedMealIds.contains(option.id),
+                onSelected: (bool selected) {
+                  setState(() {
+                    if (selected) {
+                      _selectedMealIds.add(option.id);
+                    } else {
+                      _selectedMealIds.remove(option.id);
+                    }
+                  });
+                },
+                padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 0),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 8),
+              );
+            }).toList(),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildRemarksSection() {
+    return TextField(
+      controller: _remarksController,
+      maxLines: 3,
+      decoration: const InputDecoration(
+        labelText: 'Remarks',
+        border: OutlineInputBorder(),
+        contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+      ),
+    );
+  }
+
+  Widget _buildCostCard() {
+    final double grandTotal = _roomCost + _mealCost;
+
+    return Card(
+      elevation: 2,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(12),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(16),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              'Cost Summary',
+              style: Theme.of(context).textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+            const SizedBox(height: 12),
+            _costRow('Room Cost', _roomCost),
+            _costRow('Meal Cost', _mealCost),
+            const Divider(height: 24),
+            _costRow('Grand Total', grandTotal, isTotal: true),
+            if (_nights > 1) ...[
+              const SizedBox(height: 8),
+              Text(
+                'Based on $_nights night(s)',
+                style: TextStyle(
+                  fontSize: 12,
+                  color: Colors.grey.shade600,
+                ),
+              ),
+            ],
+          ],
+        ),
       ),
     );
   }
@@ -424,15 +834,41 @@ class _AdminCreateBookingScreenState extends State<AdminCreateBookingScreen> {
       padding: const EdgeInsets.symmetric(vertical: 4),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
-        children: <Widget>[
-          Text(label),
+        children: [
           Text(
-            'INR ${value.toStringAsFixed(0)}',
+            label,
             style: TextStyle(
+              fontSize: isTotal ? 16 : 14,
+              fontWeight: isTotal ? FontWeight.bold : FontWeight.normal,
+            ),
+          ),
+          Text(
+            '₹${value.toStringAsFixed(0)}',
+            style: TextStyle(
+              fontSize: isTotal ? 16 : 14,
               fontWeight: isTotal ? FontWeight.bold : FontWeight.w500,
+              color: isTotal ? Theme.of(context).colorScheme.primary : null,
             ),
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _buildSubmitButton() {
+    return SizedBox(
+      height: 52,
+      child: ElevatedButton(
+        onPressed: _isSaving ? null : _create,
+        style: ElevatedButton.styleFrom(
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(10),
+          ),
+        ),
+        child: Text(
+          _isSaving ? 'Creating Booking...' : 'Create Booking',
+          style: const TextStyle(fontSize: 16),
+        ),
       ),
     );
   }

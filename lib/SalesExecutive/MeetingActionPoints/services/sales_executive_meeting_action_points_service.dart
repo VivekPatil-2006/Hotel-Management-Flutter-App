@@ -1,4 +1,4 @@
-import '../../../api_service.dart';
+﻿import '../../../api_service.dart';
 
 class MeetingActionPointAgent {
   const MeetingActionPointAgent({
@@ -16,30 +16,37 @@ class MeetingActionPointItem {
     required this.visitDate,
     required this.city,
     required this.agentId,
+    required this.hotelId,
     required this.contactPerson,
     required this.status,
     required this.actionPoints,
+    required this.agenda,
   });
 
   final String id;
   final String visitDate;
   final String city;
   final String agentId;
+  final String hotelId;
   final String contactPerson;
   final String status;
   final String actionPoints;
+  final String agenda;
 
   MeetingActionPointItem copyWith({
     String? actionPoints,
+    String? agenda,
   }) {
     return MeetingActionPointItem(
       id: id,
       visitDate: visitDate,
       city: city,
       agentId: agentId,
+      hotelId: hotelId,
       contactPerson: contactPerson,
       status: status,
       actionPoints: actionPoints ?? this.actionPoints,
+      agenda: agenda ?? this.agenda,
     );
   }
 
@@ -49,9 +56,11 @@ class MeetingActionPointItem {
       visitDate: (json['visit_date'] as String?) ?? '',
       city: (json['city'] as String?) ?? '',
       agentId: '${json['agent_id'] ?? ''}',
+      hotelId: '${json['hotel_id'] ?? ''}',
       contactPerson: (json['contact_person'] as String?) ?? '',
       status: ((json['status'] as String?) ?? 'pending').toLowerCase(),
       actionPoints: (json['key_discussion_points'] as String?) ?? '',
+      agenda: (json['agenda_of_meeting'] as String?) ?? '',
     );
   }
 }
@@ -95,11 +104,13 @@ class SalesExecutiveMeetingActionPointsService {
   Future<void> updateActionPoints({
     required String meetingId,
     required String actionPoints,
+    required String agenda,
   }) async {
     await ApiService.put(
       '/api/sales-executives/meetings/$meetingId',
       <String, dynamic>{
         'key_discussion_points': actionPoints,
+        'agenda_of_meeting': agenda,
       },
     );
   }

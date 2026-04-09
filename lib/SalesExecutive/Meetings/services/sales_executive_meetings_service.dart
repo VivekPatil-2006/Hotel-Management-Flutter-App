@@ -1,4 +1,4 @@
-import '../../../api_service.dart';
+﻿import '../../../api_service.dart';
 
 class SalesExecutiveLookupItem {
   const SalesExecutiveLookupItem({
@@ -34,6 +34,9 @@ class SalesExecutiveMeeting {
     required this.status,
     required this.description,
     required this.dueDate,
+    required this.areaOfMeeting,
+    required this.agendaOfMeeting,
+    required this.minutesOfMeeting,
     required this.createdAt,
   });
 
@@ -59,6 +62,9 @@ class SalesExecutiveMeeting {
   final String status;
   final String description;
   final String dueDate;
+  final String areaOfMeeting;
+  final String agendaOfMeeting;
+  final String minutesOfMeeting;
   final String createdAt;
 
   factory SalesExecutiveMeeting.fromJson(Map<String, dynamic> json) {
@@ -87,6 +93,9 @@ class SalesExecutiveMeeting {
       status: (json['status'] as String?) ?? 'pending',
       description: (json['description'] as String?) ?? '',
       dueDate: (json['due_date'] as String?) ?? '',
+      areaOfMeeting: (json['area_of_meeting'] as String?) ?? '',
+      agendaOfMeeting: (json['agenda_of_meeting'] as String?) ?? '',
+      minutesOfMeeting: (json['minutes_of_meeting'] as String?) ?? '',
       createdAt: (json['created_at'] as String?) ?? '',
     );
   }
@@ -115,6 +124,9 @@ class SalesExecutiveMeetingPayload {
     required this.status,
     required this.description,
     required this.dueDate,
+    required this.areaOfMeeting,
+    required this.agendaOfMeeting,
+    required this.minutesOfMeeting,
   });
 
   final String visitDate;
@@ -138,6 +150,9 @@ class SalesExecutiveMeetingPayload {
   final String status;
   final String description;
   final String dueDate;
+  final String areaOfMeeting;
+  final String agendaOfMeeting;
+  final String minutesOfMeeting;
 
   Map<String, dynamic> toApiBody() {
     return <String, dynamic>{
@@ -166,6 +181,9 @@ class SalesExecutiveMeetingPayload {
       'status': status,
       'description': description,
       'due_date': dueDate.trim().isEmpty ? null : dueDate.trim(),
+      'area_of_meeting': areaOfMeeting,
+      'agenda_of_meeting': agendaOfMeeting,
+      'minutes_of_meeting': minutesOfMeeting,
     };
   }
 }
