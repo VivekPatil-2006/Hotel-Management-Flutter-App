@@ -19,6 +19,8 @@ class BookingItem {
     required this.customer,
     required this.agent,
     required this.hotel,
+    required this.agentId,
+    required this.hotelId,
     required this.checkIn,
     required this.checkOut,
     required this.status,
@@ -37,6 +39,8 @@ class BookingItem {
   final String customer;
   final String agent;
   final String hotel;
+  final String agentId;
+  final String hotelId;
   final String checkIn;
   final String checkOut;
   final String status;
@@ -262,6 +266,8 @@ class BookingsService {
       customer: (row['customer_name'] as String?) ?? '',
       agent: _getAgentName(row, agents),
       hotel: _getHotelName(row),
+      agentId: '${row['agent_id'] ?? ''}',
+      hotelId: '${row['hotel_id'] ?? ''}',
       checkIn: (row['check_in'] as String?) ?? '',
       checkOut: (row['check_out'] as String?) ?? '',
       status: (row['status'] as String?) ??
@@ -308,14 +314,16 @@ class BookingsService {
     if (relation is List && relation.isNotEmpty && relation.first is Map<String, dynamic>) {
       final Map<String, dynamic> first = relation.first as Map<String, dynamic>;
       return (first['agency'] as String?) ??
-          (first['agency_name'] as String?) ??
-          '-';
+        (first['agency_name'] as String?) ??
+        (first['agent_name'] as String?) ??
+        '-';
     }
 
     if (relation is Map<String, dynamic>) {
       return (relation['agency'] as String?) ??
-          (relation['agency_name'] as String?) ??
-          '-';
+        (relation['agency_name'] as String?) ??
+        (relation['agent_name'] as String?) ??
+        '-';
     }
 
     final String agentId = '${row['agent_id'] ?? ''}';

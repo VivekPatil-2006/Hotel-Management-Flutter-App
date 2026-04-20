@@ -31,6 +31,30 @@ class AdminAgentDetailsScreen extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(16),
         children: <Widget>[
+          Center(
+            child: Column(
+              children: <Widget>[
+                CircleAvatar(
+                  radius: 46,
+                  backgroundColor:
+                      Theme.of(context).colorScheme.primaryContainer,
+                  foregroundImage: agent.profileImageUrl.trim().isNotEmpty
+                      ? NetworkImage(agent.profileImageUrl.trim())
+                      : null,
+                  child: agent.profileImageUrl.trim().isEmpty
+                      ? Text(
+                          _initials(agent.agency),
+                          style: TextStyle(
+                            fontWeight: FontWeight.w600,
+                            color: Theme.of(context).colorScheme.primary,
+                          ),
+                        )
+                      : null,
+                ),
+                const SizedBox(height: 12),
+              ],
+            ),
+          ),
           Card(
             child: Padding(
               padding: const EdgeInsets.all(16),
@@ -67,5 +91,20 @@ class AdminAgentDetailsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  String _initials(String text) {
+    final List<String> parts = text
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String part) => part.isNotEmpty)
+        .take(2)
+        .toList();
+
+    if (parts.isEmpty) {
+      return 'AG';
+    }
+
+    return parts.map((String part) => part[0].toUpperCase()).join();
   }
 }

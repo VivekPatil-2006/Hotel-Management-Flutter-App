@@ -11,6 +11,7 @@ class SalesExecutive {
     required this.street,
     required this.designation,
     required this.status,
+    required this.profileImageUrl,
   });
 
   final String id;
@@ -22,6 +23,7 @@ class SalesExecutive {
   final String street;
   final String designation;
   final String status;
+  final String profileImageUrl;
 
   factory SalesExecutive.fromJson(Map<String, dynamic> json) {
     final String parsedName = _toStringValue(json['name']);
@@ -39,6 +41,10 @@ class SalesExecutive {
       status: _toStringValue(
         json['status'],
         fallback: inactiveByFlag ? 'Inactive' : 'Active',
+      ),
+      profileImageUrl: _toStringValue(
+        json['profile_image'],
+        fallback: _toStringValue(json['profileImage']),
       ),
     );
   }
@@ -59,6 +65,7 @@ class SalesExecutivePayload {
     required this.street,
     required this.designation,
     required this.status,
+    required this.profileImage,
     this.password,
   });
 
@@ -70,6 +77,7 @@ class SalesExecutivePayload {
   final String street;
   final String designation;
   final String status;
+  final String profileImage;
   final String? password;
 
   Map<String, dynamic> toApiBody() {
@@ -82,7 +90,23 @@ class SalesExecutivePayload {
       'street': street,
       'designation': designation,
       'status': status,
+      'profile_image': profileImage,
       if (password != null && password!.trim().isNotEmpty) 'password': password,
+    };
+  }
+
+  Map<String, String> toMultipartFields() {
+    return <String, String>{
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'region': region,
+      'city': city,
+      'street': street,
+      'designation': designation,
+      'status': status,
+      'profile_image': profileImage,
+      if (password != null && password!.trim().isNotEmpty) 'password': password!.trim(),
     };
   }
 }
@@ -101,11 +125,38 @@ class SalesExecutivesService {
         .toList();
   }
 
-  Future<void> createExecutive(SalesExecutivePayload payload) async {
+  Future<void> createExecutive(
+    SalesExecutivePayload payload, {
+    String? profileImageFilePath,
+  }) async {
+    if (profileImageFilePath != null && profileImageFilePath.trim().isNotEmpty) {
+      await ApiService.postMultipart(
+        '/api/sales-executives',
+        fields: payload.toMultipartFields(),
+        fileFieldName: 'profileImage',
+        filePath: profileImageFilePath,
+      );
+      return;
+    }
+
     await ApiService.post('/api/sales-executives', payload.toApiBody());
   }
 
-  Future<void> updateExecutive(String id, SalesExecutivePayload payload) async {
+  Future<void> updateExecutive(
+    String id,
+    SalesExecutivePayload payload, {
+    String? profileImageFilePath,
+  }) async {
+    if (profileImageFilePath != null && profileImageFilePath.trim().isNotEmpty) {
+      await ApiService.putMultipart(
+        '/api/sales-executives/$id',
+        fields: payload.toMultipartFields(),
+        fileFieldName: 'profileImage',
+        filePath: profileImageFilePath,
+      );
+      return;
+    }
+
     await ApiService.put('/api/sales-executives/$id', payload.toApiBody());
   }
 

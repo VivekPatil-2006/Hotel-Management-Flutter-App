@@ -10,6 +10,16 @@ class MeetingActionPointAgent {
   final String name;
 }
 
+class MeetingActionPointHotel {
+  const MeetingActionPointHotel({
+    required this.id,
+    required this.name,
+  });
+
+  final String id;
+  final String name;
+}
+
 class MeetingActionPointItem {
   const MeetingActionPointItem({
     required this.id,
@@ -83,6 +93,21 @@ class SalesExecutiveMeetingActionPointsService {
             (row['agency_name'] as String?) ??
             (row['agent_name'] as String?) ??
             'Agent ${row['id'] ?? ''}',
+      );
+    }).toList();
+  }
+
+  Future<List<MeetingActionPointHotel>> getHotels() async {
+    final dynamic response = await ApiService.get('/api/hotels');
+    final Map<String, dynamic> body = _asMap(response);
+    final List<dynamic> data = (body['data'] as List<dynamic>?) ?? <dynamic>[];
+
+    return data.whereType<Map<String, dynamic>>().map((Map<String, dynamic> row) {
+      return MeetingActionPointHotel(
+        id: '${row['id'] ?? ''}',
+        name: (row['name'] as String?) ??
+            (row['hotel_name'] as String?) ??
+            'Hotel ${row['id'] ?? ''}',
       );
     }).toList();
   }

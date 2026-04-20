@@ -125,6 +125,8 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
 
     return _executives.where((SalesExecutive executive) {
       return executive.name.toLowerCase().contains(query) ||
+          executive.phone.toLowerCase().contains(query) ||
+          executive.region.toLowerCase().contains(query) ||
           executive.city.toLowerCase().contains(query);
     }).toList();
   }
@@ -159,7 +161,7 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search executives...',
+                hintText: 'Search by name, phone, region, city...',
                 border: const OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: isSmallScreen ? 12 : 16,
@@ -247,17 +249,10 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
       ),
       child: ListTile(
         contentPadding: EdgeInsets.all(isSmallScreen ? 8 : 12),
-        leading: CircleAvatar(
+        leading: _buildExecutiveAvatar(
+          executive,
           radius: isSmallScreen ? 18 : 20,
-          backgroundColor: Colors.blue.shade100,
-          child: Text(
-            _initials(executive.name),
-            style: TextStyle(
-              fontSize: isSmallScreen ? 12 : 14,
-              fontWeight: FontWeight.w600,
-              color: Colors.blue.shade800,
-            ),
-          ),
+          textSize: isSmallScreen ? 12 : 14,
         ),
         title: Text(
           executive.name,
@@ -368,17 +363,10 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
             children: [
               Row(
                 children: [
-                  CircleAvatar(
+                  _buildExecutiveAvatar(
+                    executive,
                     radius: isSmallScreen ? 16 : 20,
-                    backgroundColor: Colors.blue.shade100,
-                    child: Text(
-                      _initials(executive.name),
-                      style: TextStyle(
-                        fontSize: isSmallScreen ? 11 : 13,
-                        fontWeight: FontWeight.w600,
-                        color: Colors.blue.shade800,
-                      ),
-                    ),
+                    textSize: isSmallScreen ? 11 : 13,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -465,6 +453,28 @@ class _AdminSalesExecutivesScreenState extends State<AdminSalesExecutivesScreen>
               ),
             ],
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildExecutiveAvatar(
+    SalesExecutive executive, {
+    required double radius,
+    required double textSize,
+  }) {
+    final String imageUrl = executive.profileImageUrl.trim();
+
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: Colors.blue.shade100,
+      foregroundImage: imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
+      child: Text(
+        _initials(executive.name),
+        style: TextStyle(
+          fontSize: textSize,
+          fontWeight: FontWeight.w600,
+          color: Colors.blue.shade800,
         ),
       ),
     );

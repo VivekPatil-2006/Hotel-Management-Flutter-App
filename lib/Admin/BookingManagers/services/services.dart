@@ -11,6 +11,7 @@ class BookingManager {
     required this.street,
     required this.designation,
     required this.status,
+    required this.profileImageUrl,
   });
 
   final int id;
@@ -22,6 +23,7 @@ class BookingManager {
   final String street;
   final String designation;
   final String status;
+  final String profileImageUrl;
 
   factory BookingManager.fromJson(Map<String, dynamic> json) {
     final String name = _toStringValue(json['name']);
@@ -36,6 +38,10 @@ class BookingManager {
       street: _toStringValue(json['street']),
       designation: _toStringValue(json['designation']),
       status: _toStringValue(json['status'], fallback: 'Active'),
+      profileImageUrl: _toStringValue(
+        json['profile_image'],
+        fallback: _toStringValue(json['profileImage']),
+      ),
     );
   }
 
@@ -67,6 +73,7 @@ class BookingManagerPayload {
     required this.street,
     required this.designation,
     required this.status,
+    required this.profileImage,
     this.password,
   });
 
@@ -78,6 +85,7 @@ class BookingManagerPayload {
   final String street;
   final String designation;
   final String status;
+  final String profileImage;
   final String? password;
 
   Map<String, dynamic> toApiBody() {
@@ -90,7 +98,23 @@ class BookingManagerPayload {
       'street': street,
       'designation': designation,
       'status': status,
+      'profile_image': profileImage,
       if (password != null && password!.trim().isNotEmpty) 'pass': password,
+    };
+  }
+
+  Map<String, String> toMultipartFields() {
+    return <String, String>{
+      'name': name,
+      'email': email,
+      'phone': phone,
+      'region': region,
+      'city': city,
+      'street': street,
+      'designation': designation,
+      'status': status,
+      'profile_image': profileImage,
+      if (password != null && password!.trim().isNotEmpty) 'pass': password!.trim(),
     };
   }
 }
@@ -117,11 +141,38 @@ class BookingManagersService {
     );
   }
 
-  Future<void> createManager(BookingManagerPayload payload) async {
+  Future<void> createManager(
+    BookingManagerPayload payload, {
+    String? profileImageFilePath,
+  }) async {
+    if (profileImageFilePath != null && profileImageFilePath.trim().isNotEmpty) {
+      await ApiService.postMultipart(
+        '/api/booking-managers',
+        fields: payload.toMultipartFields(),
+        fileFieldName: 'profileImage',
+        filePath: profileImageFilePath,
+      );
+      return;
+    }
+
     await ApiService.post('/api/booking-managers', payload.toApiBody());
   }
 
-  Future<void> updateManager(int id, BookingManagerPayload payload) async {
+  Future<void> updateManager(
+    int id,
+    BookingManagerPayload payload, {
+    String? profileImageFilePath,
+  }) async {
+    if (profileImageFilePath != null && profileImageFilePath.trim().isNotEmpty) {
+      await ApiService.putMultipart(
+        '/api/booking-managers/$id',
+        fields: payload.toMultipartFields(),
+        fileFieldName: 'profileImage',
+        filePath: profileImageFilePath,
+      );
+      return;
+    }
+
     await ApiService.put('/api/booking-managers/$id', payload.toApiBody());
   }
 

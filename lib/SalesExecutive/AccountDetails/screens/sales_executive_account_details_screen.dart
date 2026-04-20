@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:hotel_management_system/common/profile/account_details_view.dart';
+import 'package:hotel_management_system/common/profile/profile_service.dart';
 
 import '../../Drawer/widgets/sales_executive_drawer.dart';
 
@@ -16,8 +18,10 @@ class SalesExecutiveAccountDetailsScreen extends StatelessWidget {
       drawer: const SalesExecutiveDrawer(
         currentRoute: SalesExecutiveDrawer.routeAccountDetails,
       ),
-      body: const Center(
-        child: Text('Sales Executive Account Details'),
+      body: const AccountDetailsView(
+        role: UserAccountRole.salesExecutive,
+        roleLabel: 'Sales Manager',
+        subtitle: 'Edit your profile, contact info, and profile photo.',
       ),
     );
   }

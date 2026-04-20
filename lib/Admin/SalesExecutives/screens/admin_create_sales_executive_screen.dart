@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:hotel_management_system/Admin/SalesExecutives/screens/admin_sales_executives_screen.dart';
 import 'package:hotel_management_system/Admin/SalesExecutives/services/services.dart';
 
@@ -17,6 +20,7 @@ class AdminCreateSalesExecutiveScreen extends StatefulWidget {
 
 class _AdminCreateSalesExecutiveScreenState
     extends State<AdminCreateSalesExecutiveScreen> {
+  static final RegExp _emailRegex = RegExp(r'^[^\s@]+@[^\s@]+\.[^\s@]+$');
   final GlobalKey<FormState> _formKey = GlobalKey<FormState>();
   final SalesExecutivesService _service = const SalesExecutivesService();
 
@@ -28,9 +32,12 @@ class _AdminCreateSalesExecutiveScreenState
   late final TextEditingController _cityController;
   late final TextEditingController _streetController;
   final TextEditingController _passwordController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
 
   bool _isSaving = false;
+  bool _removeExistingImage = false;
   String _status = 'Active';
+  XFile? _selectedProfileImage;
 
   bool get _isEditing => widget.editingExecutive != null;
 
@@ -50,6 +57,8 @@ class _AdminCreateSalesExecutiveScreenState
     _status = executive?.status ?? 'Active';
   }
 
+  String get _existingImageUrl => widget.editingExecutive?.profileImageUrl ?? '';
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -61,6 +70,43 @@ class _AdminCreateSalesExecutiveScreenState
     _streetController.dispose();
     _passwordController.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickProfileImage() async {
+    final XFile? picked = await _imagePicker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 80,
+      maxWidth: 1200,
+    );
+
+    if (picked == null) {
+      return;
+    }
+
+    final int fileSize = await picked.length();
+    if (fileSize > 5 * 1024 * 1024) {
+      if (!mounted) {
+        return;
+      }
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Image size must be less than 5MB')),
+      );
+      return;
+    }
+
+    setState(() {
+      _selectedProfileImage = picked;
+      _removeExistingImage = false;
+    });
+  }
+
+  void _removeProfileImage() {
+    setState(() {
+      _selectedProfileImage = null;
+      if (_existingImageUrl.trim().isNotEmpty) {
+        _removeExistingImage = true;
+      }
+    });
   }
 
   Future<void> _save() async {
@@ -88,6 +134,7 @@ class _AdminCreateSalesExecutiveScreenState
       street: _streetController.text.trim(),
       designation: _designationController.text.trim(),
       status: _status,
+      profileImage: _removeExistingImage ? '' : _existingImageUrl.trim(),
       password: _passwordController.text.trim().isEmpty
           ? null
           : _passwordController.text.trim(),
@@ -95,9 +142,16 @@ class _AdminCreateSalesExecutiveScreenState
 
     try {
       if (_isEditing) {
-        await _service.updateExecutive(widget.editingExecutive!.id, payload);
+        await _service.updateExecutive(
+          widget.editingExecutive!.id,
+          payload,
+          profileImageFilePath: _selectedProfileImage?.path,
+        );
       } else {
-        await _service.createExecutive(payload);
+        await _service.createExecutive(
+          payload,
+          profileImageFilePath: _selectedProfileImage?.path,
+        );
       }
 
       if (!mounted) {
@@ -154,6 +208,48 @@ class _AdminCreateSalesExecutiveScreenState
         child: ListView(
           padding: const EdgeInsets.all(16),
           children: <Widget>[
+            Center(
+              child: Column(
+                children: <Widget>[
+                  CircleAvatar(
+                    radius: 42,
+                    foregroundImage: _selectedProfileImage != null
+                        ? FileImage(
+                            File(_selectedProfileImage!.path),
+                          )
+                        : (_removeExistingImage || _existingImageUrl.trim().isEmpty)
+                        ? null
+                        : NetworkImage(_existingImageUrl.trim()),
+                    child: (_selectedProfileImage == null &&
+                            (_removeExistingImage || _existingImageUrl.trim().isEmpty))
+                        ? const Icon(Icons.person, size: 36)
+                        : null,
+                  ),
+                  const SizedBox(height: 8),
+                  Wrap(
+                    spacing: 8,
+                    children: <Widget>[
+                      OutlinedButton.icon(
+                        onPressed: _isSaving ? null : _pickProfileImage,
+                        icon: const Icon(Icons.photo_library_outlined),
+                        label: Text(
+                          _selectedProfileImage != null || _existingImageUrl.trim().isNotEmpty
+                              ? 'Change Image'
+                              : 'Add Image',
+                        ),
+                      ),
+                      if (_selectedProfileImage != null || _existingImageUrl.trim().isNotEmpty)
+                        TextButton.icon(
+                          onPressed: _isSaving ? null : _removeProfileImage,
+                          icon: const Icon(Icons.delete_outline),
+                          label: const Text('Remove'),
+                        ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
             TextFormField(
               controller: _nameController,
               decoration: const InputDecoration(
@@ -180,7 +276,7 @@ class _AdminCreateSalesExecutiveScreenState
                 if (email.isEmpty) {
                   return 'Email is required';
                 }
-                if (!email.contains('@')) {
+                if (!_emailRegex.hasMatch(email)) {
                   return 'Enter valid email';
                 }
                 return null;
@@ -189,18 +285,35 @@ class _AdminCreateSalesExecutiveScreenState
             const SizedBox(height: 12),
             TextFormField(
               controller: _phoneController,
+              keyboardType: TextInputType.phone,
               decoration: const InputDecoration(
-                labelText: 'Phone',
+                labelText: 'Phone *',
                 border: OutlineInputBorder(),
               ),
+              validator: (String? value) {
+                final String phoneDigits = (value ?? '').replaceAll(RegExp(r'\D'), '');
+                if (phoneDigits.isEmpty) {
+                  return 'Phone is required';
+                }
+                if (phoneDigits.length != 10) {
+                  return 'Phone number must be exactly 10 digits';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             TextFormField(
               controller: _designationController,
               decoration: const InputDecoration(
-                labelText: 'Designation',
+                labelText: 'Designation *',
                 border: OutlineInputBorder(),
               ),
+              validator: (String? value) {
+                if ((value ?? '').trim().isEmpty) {
+                  return 'Designation is required';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             if (!_isEditing) ...<Widget>[
@@ -220,9 +333,15 @@ class _AdminCreateSalesExecutiveScreenState
                   child: TextFormField(
                     controller: _regionController,
                     decoration: const InputDecoration(
-                      labelText: 'Region',
+                      labelText: 'Region *',
                       border: OutlineInputBorder(),
                     ),
+                    validator: (String? value) {
+                      if ((value ?? '').trim().isEmpty) {
+                        return 'Region is required';
+                      }
+                      return null;
+                    },
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -230,9 +349,15 @@ class _AdminCreateSalesExecutiveScreenState
                   child: TextFormField(
                     controller: _cityController,
                     decoration: const InputDecoration(
-                      labelText: 'City',
+                      labelText: 'City *',
                       border: OutlineInputBorder(),
                     ),
+                    validator: (String? value) {
+                      if ((value ?? '').trim().isEmpty) {
+                        return 'City is required';
+                      }
+                      return null;
+                    },
                   ),
                 ),
               ],
@@ -241,9 +366,15 @@ class _AdminCreateSalesExecutiveScreenState
             TextFormField(
               controller: _streetController,
               decoration: const InputDecoration(
-                labelText: 'Street',
+                labelText: 'Street *',
                 border: OutlineInputBorder(),
               ),
+              validator: (String? value) {
+                if ((value ?? '').trim().isEmpty) {
+                  return 'Street is required';
+                }
+                return null;
+              },
             ),
             const SizedBox(height: 12),
             DropdownButtonFormField<String>(

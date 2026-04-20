@@ -10,12 +10,23 @@ class MeetingNotesAgent {
   final String name;
 }
 
+class MeetingNotesHotel {
+  const MeetingNotesHotel({
+    required this.id,
+    required this.name,
+  });
+
+  final String id;
+  final String name;
+}
+
 class MeetingNotesItem {
   const MeetingNotesItem({
     required this.id,
     required this.visitDate,
     required this.city,
     required this.agentId,
+    required this.hotelId,
     required this.contactPerson,
     required this.status,
     required this.description,
@@ -25,6 +36,7 @@ class MeetingNotesItem {
   final String visitDate;
   final String city;
   final String agentId;
+  final String hotelId;
   final String contactPerson;
   final String status;
   final String description;
@@ -37,6 +49,7 @@ class MeetingNotesItem {
       visitDate: visitDate,
       city: city,
       agentId: agentId,
+      hotelId: hotelId,
       contactPerson: contactPerson,
       status: status,
       description: description ?? this.description,
@@ -49,6 +62,7 @@ class MeetingNotesItem {
       visitDate: (json['visit_date'] as String?) ?? '',
       city: (json['city'] as String?) ?? '',
       agentId: '${json['agent_id'] ?? ''}',
+      hotelId: '${json['hotel_id'] ?? ''}',
       contactPerson: (json['contact_person'] as String?) ?? '',
       status: ((json['status'] as String?) ?? 'pending').toLowerCase(),
       description: (json['description'] as String?) ?? '',
@@ -74,6 +88,21 @@ class SalesExecutiveMeetingNotesService {
             (row['agency_name'] as String?) ??
             (row['agent_name'] as String?) ??
             'Agent ${row['id'] ?? ''}',
+      );
+    }).toList();
+  }
+
+  Future<List<MeetingNotesHotel>> getHotels() async {
+    final dynamic response = await ApiService.get('/api/hotels');
+    final Map<String, dynamic> body = _asMap(response);
+    final List<dynamic> data = (body['data'] as List<dynamic>?) ?? <dynamic>[];
+
+    return data.whereType<Map<String, dynamic>>().map((Map<String, dynamic> row) {
+      return MeetingNotesHotel(
+        id: '${row['id'] ?? ''}',
+        name: (row['name'] as String?) ??
+            (row['hotel_name'] as String?) ??
+            'Hotel ${row['id'] ?? ''}',
       );
     }).toList();
   }

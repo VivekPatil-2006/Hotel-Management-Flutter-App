@@ -176,6 +176,22 @@ class _AdminAgentsScreenState extends State<AdminAgentsScreen> {
                           final AgentItem item = filtered[index];
                           return Card(
                             child: ListTile(
+                              leading: CircleAvatar(
+                                backgroundColor:
+                                    Theme.of(context).colorScheme.primaryContainer,
+                                foregroundImage: item.profileImageUrl.trim().isNotEmpty
+                                    ? NetworkImage(item.profileImageUrl.trim())
+                                    : null,
+                                child: item.profileImageUrl.trim().isNotEmpty
+                                    ? null
+                                    : Text(
+                                        _initials(item.agency),
+                                        style: TextStyle(
+                                          fontWeight: FontWeight.w600,
+                                          color: Theme.of(context).colorScheme.primary,
+                                        ),
+                                      ),
+                              ),
                               title: Text(item.agency),
                               subtitle: Text(
                                 '${item.contactPerson}\n${item.phone} • ${item.city}',
@@ -221,5 +237,20 @@ class _AdminAgentsScreenState extends State<AdminAgentsScreen> {
         label: const Text('Add Agent'),
       ),
     );
+  }
+
+  String _initials(String text) {
+    final List<String> parts = text
+        .trim()
+        .split(RegExp(r'\s+'))
+        .where((String part) => part.isNotEmpty)
+        .take(2)
+        .toList();
+
+    if (parts.isEmpty) {
+      return 'AG';
+    }
+
+    return parts.map((String part) => part[0].toUpperCase()).join();
   }
 }

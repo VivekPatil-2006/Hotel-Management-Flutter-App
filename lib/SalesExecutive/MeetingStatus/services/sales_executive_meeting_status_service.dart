@@ -10,6 +10,16 @@ class MeetingStatusAgent {
   final String name;
 }
 
+class MeetingStatusHotel {
+  const MeetingStatusHotel({
+    required this.id,
+    required this.name,
+  });
+
+  final String id;
+  final String name;
+}
+
 class MeetingStatusItem {
   const MeetingStatusItem({
     required this.id,
@@ -18,6 +28,10 @@ class MeetingStatusItem {
     required this.agentId,
     required this.contactPerson,
     required this.status,
+    required this.hotelId,
+    this.agendaOfMeeting = '',
+    this.minutesOfMeeting = '',
+    this.keyDiscussionPoints = '',
   });
 
   final String id;
@@ -26,6 +40,10 @@ class MeetingStatusItem {
   final String agentId;
   final String contactPerson;
   final String status;
+  final String hotelId;
+  final String agendaOfMeeting;
+  final String minutesOfMeeting;
+  final String keyDiscussionPoints;
 
   MeetingStatusItem copyWith({
     String? status,
@@ -37,6 +55,10 @@ class MeetingStatusItem {
       agentId: agentId,
       contactPerson: contactPerson,
       status: status ?? this.status,
+      hotelId: hotelId,
+      agendaOfMeeting: agendaOfMeeting,
+      minutesOfMeeting: minutesOfMeeting,
+      keyDiscussionPoints: keyDiscussionPoints,
     );
   }
 
@@ -48,6 +70,10 @@ class MeetingStatusItem {
       agentId: '${json['agent_id'] ?? ''}',
       contactPerson: (json['contact_person'] as String?) ?? '',
       status: ((json['status'] as String?) ?? 'pending').toLowerCase(),
+      hotelId: '${json['hotel_id'] ?? ''}',
+      agendaOfMeeting: (json['agenda_of_meeting'] as String?) ?? '',
+      minutesOfMeeting: (json['minutes_of_meeting'] as String?) ?? '',
+      keyDiscussionPoints: (json['key_discussion_points'] as String?) ?? '',
     );
   }
 }
@@ -70,6 +96,21 @@ class SalesExecutiveMeetingStatusService {
             (row['agency_name'] as String?) ??
             (row['agent_name'] as String?) ??
             'Agent ${row['id'] ?? ''}',
+      );
+    }).toList();
+  }
+
+  Future<List<MeetingStatusHotel>> getHotels() async {
+    final dynamic response = await ApiService.get('/api/hotels');
+    final Map<String, dynamic> body = _asMap(response);
+    final List<dynamic> data = (body['data'] as List<dynamic>?) ?? <dynamic>[];
+
+    return data.whereType<Map<String, dynamic>>().map((Map<String, dynamic> row) {
+      return MeetingStatusHotel(
+        id: '${row['id'] ?? ''}',
+        name: (row['name'] as String?) ??
+            (row['hotel_name'] as String?) ??
+            'Hotel ${row['id'] ?? ''}',
       );
     }).toList();
   }

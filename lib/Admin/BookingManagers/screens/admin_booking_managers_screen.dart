@@ -128,6 +128,8 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
 
     return _managers.where((BookingManager manager) {
       return manager.name.toLowerCase().contains(query) ||
+          manager.phone.toLowerCase().contains(query) ||
+          manager.region.toLowerCase().contains(query) ||
           manager.city.toLowerCase().contains(query);
     }).toList();
   }
@@ -162,7 +164,7 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
               onChanged: (_) => setState(() {}),
               decoration: InputDecoration(
                 prefixIcon: const Icon(Icons.search),
-                hintText: 'Search managers...',
+                hintText: 'Search by name, phone, region, city...',
                 border: const OutlineInputBorder(),
                 contentPadding: EdgeInsets.symmetric(
                   horizontal: isSmallScreen ? 12 : 16,
@@ -245,12 +247,10 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
     return Card(
       margin: EdgeInsets.zero,
       child: ListTile(
-        leading: CircleAvatar(
+        leading: _buildManagerAvatar(
+          manager,
           radius: isSmallScreen ? 18 : 20,
-          child: Text(
-            _initials(manager.name),
-            style: TextStyle(fontSize: isSmallScreen ? 12 : 14),
-          ),
+          textSize: isSmallScreen ? 12 : 14,
         ),
         title: Text(
           manager.name,
@@ -347,12 +347,10 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
             children: [
               Row(
                 children: [
-                  CircleAvatar(
+                  _buildManagerAvatar(
+                    manager,
                     radius: isSmallScreen ? 16 : 20,
-                    child: Text(
-                      _initials(manager.name),
-                      style: TextStyle(fontSize: isSmallScreen ? 11 : 13),
-                    ),
+                    textSize: isSmallScreen ? 11 : 13,
                   ),
                   const SizedBox(width: 8),
                   Expanded(
@@ -438,6 +436,23 @@ class _AdminBookingManagersScreenState extends State<AdminBookingManagersScreen>
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildManagerAvatar(
+    BookingManager manager, {
+    required double radius,
+    required double textSize,
+  }) {
+    final String imageUrl = manager.profileImageUrl.trim();
+
+    return CircleAvatar(
+      radius: radius,
+      foregroundImage: imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
+      child: Text(
+        _initials(manager.name),
+        style: TextStyle(fontSize: textSize),
       ),
     );
   }

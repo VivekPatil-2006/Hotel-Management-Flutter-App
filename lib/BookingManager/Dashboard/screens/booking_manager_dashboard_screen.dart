@@ -21,21 +21,15 @@ class _BookingManagerDashboardScreenState
   late AnimationController _fadeInController;
   late Animation<double> _fadeInAnimation;
 
+  List<BookingNotification> _notifications = <BookingNotification>[];
+  bool _notificationsLoading = false;
+
   // Responsive layout variables - initialize with default values
   bool _isLargeScreen = false;
   bool _isMediumScreen = false;
   bool _isSmallScreen = true; // Default to small screen
   int _crossAxisCount = 1; // Default to 1 column
   double _kpiCardAspectRatio = 2.2; // Default aspect ratio for small screens
-
-  // Mock data for demonstration
-  final List<double> _weeklyBookings = [45, 52, 38, 65, 58, 72, 68];
-  final List<double> _weeklyRevenue = [12500, 14800, 11200, 18900, 16500, 21000, 19800];
-  final List<String> _weekDays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-  // Monthly data for additional charts
-  final List<double> _monthlyBookings = [320, 450, 380, 520, 480, 600, 550, 580, 620, 590, 640, 680];
-  final List<String> _months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
 
   @override
   void initState() {
@@ -56,6 +50,7 @@ class _BookingManagerDashboardScreenState
     });
 
     _loadDashboard();
+    _loadNotifications();
   }
 
   @override
@@ -73,19 +68,20 @@ class _BookingManagerDashboardScreenState
 
   void _updateScreenSize(double width) {
     setState(() {
-      _isLargeScreen = width > 1200;
-      _isMediumScreen = width > 800 && width <= 1200;
-      _isSmallScreen = width <= 800;
+      _isLargeScreen = width >= 1280;
+      _isMediumScreen = width >= 960 && width < 1280;
+      _isSmallScreen = width < 960;
 
+      // Ensure at least two cards per row on all screen sizes
       if (_isLargeScreen) {
         _crossAxisCount = 3;
-        _kpiCardAspectRatio = 1.8;
+        _kpiCardAspectRatio = 1.5;
       } else if (_isMediumScreen) {
-        _crossAxisCount = 2;
-        _kpiCardAspectRatio = 1.6;
+        _crossAxisCount = 3;
+        _kpiCardAspectRatio = 1.35;
       } else {
-        _crossAxisCount = 1;
-        _kpiCardAspectRatio = 2.2;
+        _crossAxisCount = 2;
+        _kpiCardAspectRatio = 1.25;
       }
     });
   }
@@ -115,6 +111,30 @@ class _BookingManagerDashboardScreenState
     } finally {
       if (mounted) {
         setState(() => _loading = false);
+      }
+    }
+  }
+
+  Future<void> _loadNotifications() async {
+    setState(() => _notificationsLoading = true);
+    try {
+      final List<BookingNotification> list = await _service.getNotifications();
+      if (!mounted) return;
+      setState(() => _notifications = list);
+    } catch (e) {
+      // Non-blocking: show toast but keep UI usable
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceFirst('Exception: ', '')),
+            behavior: SnackBarBehavior.floating,
+            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _notificationsLoading = false);
       }
     }
   }
@@ -310,338 +330,6 @@ class _BookingManagerDashboardScreenState
     );
   }
 
-  Widget _buildBookingTrendsChart() {
-    final maxValue = _weeklyBookings.reduce((a, b) => a > b ? a : b).toDouble();
-
-    return Container(
-      padding: EdgeInsets.all(_isSmallScreen ? 16 : 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Booking Trends',
-                style: TextStyle(
-                  fontSize: _isSmallScreen ? 16 : 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Theme.of(context).colorScheme.primary.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.calendar_today,
-                      size: 14,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      'This Week',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return SizedBox(
-                height: _isSmallScreen ? 150 : 200,
-                child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: List.generate(_weeklyBookings.length, (index) {
-                    final double height = (_weeklyBookings[index] / maxValue) *
-                        (_isSmallScreen ? 110 : 160);
-                    final bool isToday = index == DateTime.now().weekday - 1;
-
-                    return Expanded(
-                      child: Padding(
-                        padding: EdgeInsets.symmetric(
-                          horizontal: _isSmallScreen ? 2 : 4,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Container(
-                              height: height,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: isToday
-                                      ? [
-                                    Theme.of(context).colorScheme.primary,
-                                    Theme.of(context).colorScheme.primary.withOpacity(0.7),
-                                  ]
-                                      : [
-                                    Colors.grey.shade300,
-                                    Colors.grey.shade400,
-                                  ],
-                                ),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(8),
-                                ),
-                                boxShadow: [
-                                  if (isToday)
-                                    BoxShadow(
-                                      color: Theme.of(context).colorScheme.primary.withOpacity(0.3),
-                                      blurRadius: 8,
-                                      offset: const Offset(0, 4),
-                                    ),
-                                ],
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _weekDays[index],
-                              style: TextStyle(
-                                fontSize: _isSmallScreen ? 10 : 12,
-                                fontWeight: isToday ? FontWeight.w700 : FontWeight.normal,
-                                color: isToday ? Theme.of(context).colorScheme.primary : Colors.grey,
-                              ),
-                            ),
-                            Text(
-                              '${_weeklyBookings[index]}',
-                              style: TextStyle(
-                                fontSize: _isSmallScreen ? 9 : 11,
-                                color: Colors.grey.shade600,
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    );
-                  }),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildRevenueChart() {
-    final maxRevenue = _weeklyRevenue.reduce((a, b) => a > b ? a : b);
-
-    return Container(
-      padding: EdgeInsets.all(_isSmallScreen ? 16 : 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Revenue Overview',
-                style: TextStyle(
-                  fontSize: _isSmallScreen ? 16 : 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.teal.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Row(
-                  children: [
-                    Icon(
-                      Icons.trending_up,
-                      size: 14,
-                      color: Colors.teal.shade700,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '+12.5%',
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: Colors.teal.shade700,
-                        fontWeight: FontWeight.w600,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return SizedBox(
-                height: _isSmallScreen ? 200 : 250,
-                child: CustomPaint(
-                  painter: FixedLineChartPainter(
-                    data: _weeklyRevenue,
-                    labels: _weekDays,
-                    maxValue: maxRevenue.toDouble(),
-                    color: Colors.teal,
-                    isSmallScreen: _isSmallScreen,
-                  ),
-                  size: Size(constraints.maxWidth, _isSmallScreen ? 200 : 250),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildMonthlyChart() {
-    final maxValue = _monthlyBookings.reduce((a, b) => a > b ? a : b).toDouble();
-
-    return Container(
-      padding: EdgeInsets.all(_isSmallScreen ? 16 : 20),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(20),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.grey.withOpacity(0.1),
-            spreadRadius: 2,
-            blurRadius: 10,
-            offset: const Offset(0, 4),
-          ),
-        ],
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              Text(
-                'Monthly Performance',
-                style: TextStyle(
-                  fontSize: _isSmallScreen ? 16 : 18,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                decoration: BoxDecoration(
-                  color: Colors.purple.withOpacity(0.1),
-                  borderRadius: BorderRadius.circular(20),
-                ),
-                child: Text(
-                  '2024',
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: Colors.purple.shade700,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 24),
-          LayoutBuilder(
-            builder: (context, constraints) {
-              return SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: SizedBox(
-                  width: _months.length * (_isSmallScreen ? 35.0 : 45.0),
-                  height: _isSmallScreen ? 150 : 200,
-                  child: Row(
-                    crossAxisAlignment: CrossAxisAlignment.end,
-                    children: List.generate(_monthlyBookings.length, (index) {
-                      final double height = (_monthlyBookings[index] / maxValue) *
-                          (_isSmallScreen ? 110 : 160);
-
-                      return Container(
-                        width: _isSmallScreen ? 30 : 40,
-                        margin: EdgeInsets.symmetric(
-                          horizontal: _isSmallScreen ? 2 : 4,
-                        ),
-                        child: Column(
-                          mainAxisAlignment: MainAxisAlignment.end,
-                          children: [
-                            Container(
-                              height: height,
-                              decoration: BoxDecoration(
-                                gradient: LinearGradient(
-                                  begin: Alignment.topCenter,
-                                  end: Alignment.bottomCenter,
-                                  colors: [
-                                    Colors.purple.shade400,
-                                    Colors.purple.shade600,
-                                  ],
-                                ),
-                                borderRadius: const BorderRadius.vertical(
-                                  top: Radius.circular(8),
-                                ),
-                              ),
-                            ),
-                            const SizedBox(height: 8),
-                            Text(
-                              _months[index],
-                              style: TextStyle(
-                                fontSize: _isSmallScreen ? 9 : 11,
-                                color: Colors.grey.shade600,
-                              ),
-                              maxLines: 1,
-                            ),
-                            Text(
-                              '${_monthlyBookings[index]}',
-                              style: TextStyle(
-                                fontSize: _isSmallScreen ? 8 : 10,
-                                color: Colors.grey.shade700,
-                                fontWeight: FontWeight.w600,
-                              ),
-                              maxLines: 1,
-                            ),
-                          ],
-                        ),
-                      );
-                    }),
-                  ),
-                ),
-              );
-            },
-          ),
-        ],
-      ),
-    );
-  }
 
   Widget _buildStatusDistributionChart(List<BookingManagerDashboardStatusItem> items) {
     if (items.isEmpty) return const SizedBox.shrink();
@@ -729,6 +417,108 @@ class _BookingManagerDashboardScreenState
           }).toList(),
         ],
       ),
+    );
+  }
+
+  Widget _buildChartPlaceholder({
+    required String title,
+    required String message,
+    IconData icon = Icons.query_stats,
+  }) {
+    return Container(
+      padding: EdgeInsets.all(_isSmallScreen ? 16 : 20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.grey.withOpacity(0.1),
+            spreadRadius: 2,
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Theme.of(context).colorScheme.primary.withOpacity(0.08),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(
+              icon,
+              color: Theme.of(context).colorScheme.primary,
+              size: _isSmallScreen ? 20 : 24,
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  title,
+                  style: TextStyle(
+                    fontSize: _isSmallScreen ? 16 : 18,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  message,
+                  style: TextStyle(
+                    fontSize: _isSmallScreen ? 12 : 13,
+                    color: Colors.grey.shade700,
+                    height: 1.4,
+                  ),
+                ),
+                const SizedBox(height: 12),
+                TextButton.icon(
+                  onPressed: _loadDashboard,
+                  style: TextButton.styleFrom(
+                    padding: EdgeInsets.symmetric(
+                      horizontal: _isSmallScreen ? 12 : 14,
+                      vertical: _isSmallScreen ? 8 : 10,
+                    ),
+                    foregroundColor: Theme.of(context).colorScheme.primary,
+                    backgroundColor:
+                    Theme.of(context).colorScheme.primary.withOpacity(0.05),
+                  ),
+                  icon: const Icon(Icons.refresh, size: 16),
+                  label: const Text('Refresh data'),
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildBookingTrendsChart() {
+    return _buildChartPlaceholder(
+      title: 'Booking Trends',
+      message: 'Awaiting live trend data from the backend. This chart will render once the API provides weekly trends.',
+      icon: Icons.bar_chart,
+    );
+  }
+
+  Widget _buildRevenueChart() {
+    return _buildChartPlaceholder(
+      title: 'Revenue Overview',
+      message: 'Live revenue insights will show here after the dashboard API returns revenue series data.',
+      icon: Icons.stacked_line_chart,
+    );
+  }
+
+  Widget _buildMonthlyChart() {
+    return _buildChartPlaceholder(
+      title: 'Monthly Performance',
+      message: 'Monthly performance data is not available yet. Hook this to the backend series to enable the chart.',
+      icon: Icons.calendar_month,
     );
   }
 
@@ -998,42 +788,49 @@ class _BookingManagerDashboardScreenState
               ],
             ),
           ),
-          Container(
-            padding: const EdgeInsets.symmetric(
-              horizontal: 16,
-              vertical: 8,
-            ),
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(30),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.grey.withOpacity(0.1),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
+          Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              _buildNotificationBell(),
+              const SizedBox(width: 12),
+              Container(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 8,
                 ),
-              ],
-            ),
-            child: Row(
-              children: [
-                Container(
-                  width: 8,
-                  height: 8,
-                  decoration: const BoxDecoration(
-                    color: Colors.green,
-                    shape: BoxShape.circle,
-                  ),
-                ),
-                const SizedBox(width: 8),
-                if (!_isSmallScreen)
-                  Text(
-                    '${DateTime.now().day} ${_getMonthName(DateTime.now().month)} ${DateTime.now().year}',
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w500,
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(30),
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.grey.withOpacity(0.1),
+                      blurRadius: 10,
+                      offset: const Offset(0, 4),
                     ),
-                  ),
-              ],
-            ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    Container(
+                      width: 8,
+                      height: 8,
+                      decoration: const BoxDecoration(
+                        color: Colors.green,
+                        shape: BoxShape.circle,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    if (!_isSmallScreen)
+                      Text(
+                        '${DateTime.now().day} ${_getMonthName(DateTime.now().month)} ${DateTime.now().year}',
+                        style: const TextStyle(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                  ],
+                ),
+              ),
+            ],
           ),
         ],
       ),
@@ -1046,6 +843,142 @@ class _BookingManagerDashboardScreenState
       'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
     ];
     return months[month - 1];
+  }
+
+  int get _unreadNotifications =>
+      _notifications.where((BookingNotification n) => !n.read).length;
+
+  Widget _buildNotificationBell() {
+    final ThemeData theme = Theme.of(context);
+    return Material(
+      color: Colors.white,
+      borderRadius: BorderRadius.circular(16),
+      child: InkWell(
+        onTap: _openNotifications,
+        borderRadius: BorderRadius.circular(16),
+        child: Stack(
+          clipBehavior: Clip.none,
+          children: [
+            const Padding(
+              padding: EdgeInsets.all(12),
+              child: Icon(
+                Icons.notifications_none,
+                size: 24,
+              ),
+            ),
+            if (_unreadNotifications > 0)
+              Positioned(
+                right: 6,
+                top: 6,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                  decoration: BoxDecoration(
+                    color: theme.colorScheme.error,
+                    borderRadius: BorderRadius.circular(12),
+                  ),
+                  child: Text(
+                    _unreadNotifications > 9 ? '9+' : '$_unreadNotifications',
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 10,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+              ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  void _openNotifications() {
+    final ThemeData theme = Theme.of(context);
+    showModalBottomSheet<void>(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (BuildContext context) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    const Text(
+                      'Notifications',
+                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.w700),
+                    ),
+                    const Spacer(),
+                    TextButton(
+                      onPressed: _loadNotifications,
+                      child: const Text('Refresh'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                if (_notificationsLoading)
+                  const LinearProgressIndicator(minHeight: 2),
+                if (_notifications.isEmpty && !_notificationsLoading)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 24),
+                    child: Row(
+                      children: [
+                        Icon(Icons.notifications_off_outlined, color: theme.colorScheme.outline),
+                        const SizedBox(width: 8),
+                        const Text('No notifications right now'),
+                      ],
+                    ),
+                  )
+                else
+                  Flexible(
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: _notifications.length,
+                      separatorBuilder: (_, __) => const Divider(height: 12),
+                      itemBuilder: (BuildContext context, int index) {
+                        final BookingNotification n = _notifications[index];
+                        return ListTile(
+                          contentPadding: EdgeInsets.zero,
+                          leading: CircleAvatar(
+                            backgroundColor: theme.colorScheme.primary.withOpacity(0.1),
+                            child: Icon(
+                              n.read ? Icons.notifications : Icons.notifications_active,
+                              color: theme.colorScheme.primary,
+                            ),
+                          ),
+                          title: Text(
+                            n.title,
+                            style: TextStyle(
+                              fontWeight: n.read ? FontWeight.w500 : FontWeight.w700,
+                            ),
+                          ),
+                          subtitle: Text(
+                            n.message,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                          trailing: n.createdAt == null
+                              ? null
+                              : Text(
+                                  '${n.createdAt!.day} ${_getMonthName(n.createdAt!.month)}',
+                                  style: const TextStyle(fontSize: 12, color: Colors.grey),
+                                ),
+                        );
+                      },
+                    ),
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   @override
@@ -1067,17 +1000,17 @@ class _BookingManagerDashboardScreenState
         backgroundColor: Theme.of(context).colorScheme.primary,
         foregroundColor: Colors.white,
         elevation: 0,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.notifications_outlined),
-            onPressed: () {},
-          ),
-          if (!_isSmallScreen)
-            IconButton(
-              icon: const Icon(Icons.person_outline),
-              onPressed: () {},
-            ),
-        ],
+        // actions: [
+        //   IconButton(
+        //     icon: const Icon(Icons.notifications_outlined),
+        //     onPressed: () {},
+        //   ),
+        //   if (!_isSmallScreen)
+        //     IconButton(
+        //       icon: const Icon(Icons.person_outline),
+        //       onPressed: () {},
+        //     ),
+        // ],
       ),
       drawer: const BookingManagerDrawer(
         currentRoute: BookingManagerDrawer.routeDashboard,

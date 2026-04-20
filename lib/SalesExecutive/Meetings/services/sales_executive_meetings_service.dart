@@ -194,8 +194,26 @@ class SalesExecutiveMeetingsService {
   /* =======================================================
      MEETINGS
      ======================================================= */
-  Future<List<SalesExecutiveMeeting>> getMeetings() async {
-    final dynamic response = await ApiService.get('/api/sales-executives/meetings');
+  Future<List<SalesExecutiveMeeting>> getMeetings({
+    String? agentId,
+    String? hotelId,
+  }) async {
+    final Map<String, String> params = <String, String>{};
+    if (agentId != null && agentId.trim().isNotEmpty) {
+      params['agent_id'] = agentId.trim();
+    }
+    if (hotelId != null && hotelId.trim().isNotEmpty) {
+      params['hotel_id'] = hotelId.trim();
+    }
+
+    final String query = params.entries
+        .map((MapEntry<String, String> e) =>
+            '${e.key}=${Uri.encodeQueryComponent(e.value)}')
+        .join('&');
+    final String path = query.isEmpty
+        ? '/api/sales-executives/meetings'
+        : '/api/sales-executives/meetings?$query';
+    final dynamic response = await ApiService.get(path);
     final Map<String, dynamic> body = _asMap(response);
     final List<dynamic> data = (body['data'] as List<dynamic>?) ?? <dynamic>[];
 

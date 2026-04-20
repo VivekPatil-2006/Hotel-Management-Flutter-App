@@ -118,6 +118,9 @@ class AdminBookingManagerDetailsScreen extends StatelessWidget {
                             CircleAvatar(
                               radius: isSmallScreen ? 28 : 32,
                               backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                              foregroundImage: manager.profileImageUrl.trim().isNotEmpty
+                                  ? NetworkImage(manager.profileImageUrl.trim())
+                                  : null,
                               child: Text(
                                 _initials(manager.name),
                                 style: TextStyle(

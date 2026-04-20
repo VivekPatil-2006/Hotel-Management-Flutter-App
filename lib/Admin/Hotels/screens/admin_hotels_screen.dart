@@ -1,4 +1,7 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:hotel_management_system/Admin/Drawer/widgets/admin_drawer.dart';
 import 'package:hotel_management_system/Admin/Hotels/screens/admin_hotel_details_screen.dart';
 import 'package:hotel_management_system/Admin/Hotels/services/services.dart';
@@ -13,6 +16,7 @@ class AdminHotelsScreen extends StatefulWidget {
 class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
   final HotelsService _service = const HotelsService();
   final TextEditingController _searchController = TextEditingController();
+  final ImagePicker _imagePicker = ImagePicker();
 
   List<HotelItem> _hotels = <HotelItem>[];
   bool _loading = true;
@@ -36,6 +40,10 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
 
     try {
       final List<HotelItem> hotels = await _service.fetchHotels();
+      hotels.sort(
+        (HotelItem a, HotelItem b) =>
+            a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+      );
       if (!mounted) {
         return;
       }
@@ -73,6 +81,9 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
         TextEditingController(text: editingHotel?.phone ?? '');
     final TextEditingController email =
         TextEditingController(text: editingHotel?.email ?? '');
+    final String existingImageUrl = editingHotel?.profileImageUrl ?? '';
+    XFile? selectedProfileImage;
+    bool removeExistingImage = false;
     int rating = editingHotel?.rating == 0 ? 3 : (editingHotel?.rating ?? 3);
 
     final bool? shouldSave = await showDialog<bool>(
@@ -80,6 +91,13 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
       builder: (BuildContext context) {
         return StatefulBuilder(
           builder: (BuildContext context, StateSetter setDialogState) {
+            ImageProvider<Object>? avatarProvider;
+            if (selectedProfileImage != null) {
+              avatarProvider = FileImage(File(selectedProfileImage!.path));
+            } else if (!removeExistingImage && existingImageUrl.trim().isNotEmpty) {
+              avatarProvider = NetworkImage(existingImageUrl.trim());
+            }
+
             return AlertDialog(
               title: Text(editingHotel == null ? 'Add Hotel' : 'Edit Hotel'),
               content: SizedBox(
@@ -88,6 +106,57 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
                   child: Column(
                     mainAxisSize: MainAxisSize.min,
                     children: <Widget>[
+                      Center(
+                        child: Column(
+                          children: <Widget>[
+                            CircleAvatar(
+                              radius: 38,
+                              foregroundImage: avatarProvider,
+                              child: avatarProvider == null
+                                  ? const Icon(Icons.apartment, size: 30)
+                                  : null,
+                            ),
+                            const SizedBox(height: 8),
+                            Wrap(
+                              spacing: 8,
+                              children: <Widget>[
+                                OutlinedButton.icon(
+                                  onPressed: () async {
+                                    final XFile? picked = await _imagePicker.pickImage(
+                                      source: ImageSource.gallery,
+                                      imageQuality: 80,
+                                      maxWidth: 1400,
+                                    );
+                                    if (picked == null) {
+                                      return;
+                                    }
+                                    setDialogState(() {
+                                      selectedProfileImage = picked;
+                                      removeExistingImage = false;
+                                    });
+                                  },
+                                  icon: const Icon(Icons.photo_library_outlined),
+                                  label: Text(
+                                    avatarProvider == null ? 'Add Image' : 'Change Image',
+                                  ),
+                                ),
+                                if (avatarProvider != null)
+                                  TextButton.icon(
+                                    onPressed: () {
+                                      setDialogState(() {
+                                        selectedProfileImage = null;
+                                        removeExistingImage = true;
+                                      });
+                                    },
+                                    icon: const Icon(Icons.delete_outline),
+                                    label: const Text('Remove'),
+                                  ),
+                              ],
+                            ),
+                          ],
+                        ),
+                      ),
+                      const SizedBox(height: 8),
                       TextField(
                         controller: name,
                         decoration: const InputDecoration(
@@ -206,13 +275,21 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
       contactPerson: contactPerson.text.trim(),
       phone: phone.text.trim(),
       email: email.text.trim(),
+      profileImage: removeExistingImage ? '' : existingImageUrl.trim(),
     );
 
     try {
       if (editingHotel == null) {
-        await _service.createHotel(payload);
+        await _service.createHotel(
+          payload,
+          profileImageFilePath: selectedProfileImage?.path,
+        );
       } else {
-        await _service.updateHotel(editingHotel.id, payload);
+        await _service.updateHotel(
+          editingHotel.id,
+          payload,
+          profileImageFilePath: selectedProfileImage?.path,
+        );
       }
       if (!mounted) {
         return;
@@ -283,14 +360,17 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
 
   List<HotelItem> get _filtered {
     final String query = _searchController.text.trim().toLowerCase();
-    if (query.isEmpty) {
-      return _hotels;
-    }
-
-    return _hotels.where((HotelItem hotel) {
+    final List<HotelItem> filtered = _hotels.where((HotelItem hotel) {
       return hotel.name.toLowerCase().contains(query) ||
           hotel.city.toLowerCase().contains(query);
     }).toList();
+
+    filtered.sort(
+      (HotelItem a, HotelItem b) =>
+          a.name.toLowerCase().compareTo(b.name.toLowerCase()),
+    );
+
+    return filtered;
   }
 
   @override
@@ -339,6 +419,7 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
                           final HotelItem hotel = filtered[index];
                           return Card(
                             child: ListTile(
+                              leading: _buildHotelAvatar(hotel),
                               title: Text(hotel.name),
                               subtitle: Text(
                                 '${hotel.city} • ${hotel.contactPerson}\n${hotel.phone}',
@@ -384,5 +465,32 @@ class _AdminHotelsScreenState extends State<AdminHotelsScreen> {
         label: const Text('Add Hotel'),
       ),
     );
+  }
+
+  Widget _buildHotelAvatar(HotelItem hotel) {
+    final String imageUrl = hotel.profileImageUrl.trim();
+    return CircleAvatar(
+      foregroundImage: imageUrl.isNotEmpty ? NetworkImage(imageUrl) : null,
+      child: Text(
+        _initials(hotel.name),
+        style: const TextStyle(fontWeight: FontWeight.w600),
+      ),
+    );
+  }
+
+  String _initials(String value) {
+    final List<String> parts = value
+        .split(' ')
+        .map((String e) => e.trim())
+        .where((String e) => e.isNotEmpty)
+        .toList();
+
+    if (parts.isEmpty) {
+      return 'H';
+    }
+
+    final String first = parts.first[0];
+    final String second = parts.length > 1 ? parts[1][0] : '';
+    return (first + second).toUpperCase();
   }
 }

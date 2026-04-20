@@ -99,6 +99,9 @@ class AdminSalesExecutiveDetailsScreen extends StatelessWidget {
                         CircleAvatar(
                           radius: isSmallScreen ? 28 : 32,
                           backgroundColor: Theme.of(context).colorScheme.primaryContainer,
+                          foregroundImage: executive.profileImageUrl.trim().isNotEmpty
+                              ? NetworkImage(executive.profileImageUrl.trim())
+                              : null,
                           child: Text(
                             _initials(executive.name),
                             style: TextStyle(

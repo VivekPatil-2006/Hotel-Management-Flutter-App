@@ -7,6 +7,10 @@ Future<SalesExecutiveMeetingPayload?> showSalesExecutiveAddMeetingDialog({
   required List<SalesExecutiveLookupItem> agents,
   required List<SalesExecutiveLookupItem> hotels,
   required bool actionLoading,
+  String initialAgentId = '',
+  String initialCity = '',
+  String initialContactPerson = '',
+  String initialHotelId = '',
 }) async {
   return showDialog<SalesExecutiveMeetingPayload?>(
     context: context,
@@ -15,6 +19,10 @@ Future<SalesExecutiveMeetingPayload?> showSalesExecutiveAddMeetingDialog({
         agents: agents,
         hotels: hotels,
         actionLoading: actionLoading,
+        initialAgentId: initialAgentId,
+        initialCity: initialCity,
+        initialContactPerson: initialContactPerson,
+        initialHotelId: initialHotelId,
       );
     },
   );
@@ -25,11 +33,19 @@ class _AddMeetingDialog extends StatefulWidget {
     required this.agents,
     required this.hotels,
     required this.actionLoading,
+    required this.initialAgentId,
+    required this.initialCity,
+    required this.initialContactPerson,
+    required this.initialHotelId,
   });
 
   final List<SalesExecutiveLookupItem> agents;
   final List<SalesExecutiveLookupItem> hotels;
   final bool actionLoading;
+  final String initialAgentId;
+  final String initialCity;
+  final String initialContactPerson;
+  final String initialHotelId;
 
   @override
   State<_AddMeetingDialog> createState() => _AddMeetingDialogState();
@@ -66,8 +82,9 @@ class _AddMeetingDialogState extends State<_AddMeetingDialog> {
   void initState() {
     super.initState();
     _visitDateController = TextEditingController();
-    _cityController = TextEditingController();
-    _contactPersonController = TextEditingController();
+    _cityController = TextEditingController(text: widget.initialCity);
+    _contactPersonController =
+        TextEditingController(text: widget.initialContactPerson);
     _designationController = TextEditingController();
     _typeOfAgentController = TextEditingController();
     _purposeController = TextEditingController();
@@ -84,8 +101,8 @@ class _AddMeetingDialogState extends State<_AddMeetingDialog> {
     _agendaController = TextEditingController();
     _minutesController = TextEditingController();
 
-    _agentId = '';
-    _hotelId = '';
+    _agentId = widget.initialAgentId;
+    _hotelId = widget.initialHotelId;
     _competitorHotelId = '';
     _rateShared = 'no';
     _interestLevel = 'medium';

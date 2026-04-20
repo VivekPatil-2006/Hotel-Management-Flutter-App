@@ -112,6 +112,34 @@ class BookingManagerDashboardData {
   );
 }
 
+class BookingNotification {
+  const BookingNotification({
+    required this.id,
+    required this.title,
+    required this.message,
+    required this.read,
+    required this.createdAt,
+  });
+
+  final String id;
+  final String title;
+  final String message;
+  final bool read;
+  final DateTime? createdAt;
+
+  factory BookingNotification.fromJson(Map<String, dynamic> json) {
+    return BookingNotification(
+      id: '${json['id'] ?? ''}',
+      title: (json['title'] as String?)?.trim().isNotEmpty == true
+          ? (json['title'] as String).trim()
+          : 'Notification',
+      message: (json['description'] as String?) ?? (json['message'] as String?) ?? '',
+      read: (json['read'] as bool?) ?? false,
+      createdAt: _parseDate(json['created_at'] ?? json['createdAt']),
+    );
+  }
+}
+
 class BookingManagerDashboardService {
   const BookingManagerDashboardService();
 
@@ -147,6 +175,18 @@ class BookingManagerDashboardService {
     );
   }
 
+  Future<List<BookingNotification>> getNotifications() async {
+    final dynamic response = await ApiService.get('/api/notifications');
+    final Map<String, dynamic> body = _asMap(response);
+    final List<dynamic> data = (body['notifications'] as List<dynamic>?) ??
+        (body['data'] as List<dynamic>?) ?? <dynamic>[];
+
+    return data
+        .whereType<Map<String, dynamic>>()
+        .map(BookingNotification.fromJson)
+        .toList();
+  }
+
   Map<String, dynamic> _asMap(dynamic source) {
     if (source is Map<String, dynamic>) {
       return source;
@@ -166,4 +206,14 @@ int _asInt(dynamic value) {
   }
 
   return int.tryParse('$value') ?? 0;
+}
+
+DateTime? _parseDate(dynamic value) {
+  if (value is DateTime) {
+    return value;
+  }
+  if (value is String && value.isNotEmpty) {
+    return DateTime.tryParse(value);
+  }
+  return null;
 }

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
@@ -96,6 +97,8 @@ class ApiService {
 		_token = null;
 	}
 
+	static String? get token => _token;
+
 	static Map<String, String> get _publicHeaders => <String, String>{
 				'Content-Type': 'application/json',
 			};
@@ -109,6 +112,73 @@ class ApiService {
 			'Content-Type': 'application/json',
 			'Authorization': 'Bearer $_token',
 		};
+	}
+
+	static Future<dynamic> postMultipart(
+		String path, {
+		required Map<String, String> fields,
+		String? fileFieldName,
+		String? filePath,
+	}) async {
+		return _sendMultipart(
+			'POST',
+			path,
+			fields: fields,
+			fileFieldName: fileFieldName,
+			filePath: filePath,
+		);
+	}
+
+	static Future<dynamic> putMultipart(
+		String path, {
+		required Map<String, String> fields,
+		String? fileFieldName,
+		String? filePath,
+	}) async {
+		return _sendMultipart(
+			'PUT',
+			path,
+			fields: fields,
+			fileFieldName: fileFieldName,
+			filePath: filePath,
+		);
+	}
+
+	static Future<dynamic> _sendMultipart(
+		String method,
+		String path, {
+		required Map<String, String> fields,
+		String? fileFieldName,
+		String? filePath,
+	}) async {
+		if (_token == null || _token!.isEmpty) {
+			throw Exception('Authorization token is missing');
+		}
+
+		final http.MultipartRequest request = http.MultipartRequest(
+			method,
+			Uri.parse('$baseUrl$path'),
+		)
+			..headers['Authorization'] = 'Bearer $_token'
+			..fields.addAll(fields);
+
+		if (filePath != null &&
+				filePath.trim().isNotEmpty &&
+				fileFieldName != null &&
+				fileFieldName.trim().isNotEmpty) {
+			final File file = File(filePath);
+			if (await file.exists()) {
+				request.files.add(
+					await http.MultipartFile.fromPath(fileFieldName, filePath),
+				);
+			}
+		}
+
+		final http.StreamedResponse streamedResponse = await request.send();
+		final http.Response response = await http.Response.fromStream(streamedResponse);
+
+		_handleError(response);
+		return _decodeResponse(response);
 	}
 
 	// ERROR HANDLING

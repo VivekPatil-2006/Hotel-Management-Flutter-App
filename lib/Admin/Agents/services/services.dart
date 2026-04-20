@@ -11,6 +11,7 @@ class AgentItem {
     required this.street,
     required this.designation,
     required this.email,
+    required this.profileImageUrl,
   });
 
   final int id;
@@ -22,6 +23,7 @@ class AgentItem {
   final String street;
   final String designation;
   final String email;
+  final String profileImageUrl;
 
   factory AgentItem.fromJson(Map<String, dynamic> json) {
     final String agency = _toStringValue(json['agency']);
@@ -39,6 +41,10 @@ class AgentItem {
       street: _toStringValue(json['street']),
       designation: _toStringValue(json['designation']),
       email: _toStringValue(json['email']),
+      profileImageUrl: _toStringValue(
+        json['profile_image'],
+        fallback: _toStringValue(json['profileImage']),
+      ),
     );
   }
 
@@ -70,6 +76,7 @@ class AgentPayload {
     required this.street,
     required this.designation,
     required this.email,
+    required this.profileImage,
   });
 
   final String agency;
@@ -80,6 +87,7 @@ class AgentPayload {
   final String street;
   final String designation;
   final String email;
+  final String profileImage;
 
   Map<String, dynamic> toApiBody() {
     return <String, dynamic>{
@@ -91,6 +99,21 @@ class AgentPayload {
       'street': street,
       'designation': designation,
       'email': email,
+      'profile_image': profileImage,
+    };
+  }
+
+  Map<String, String> toMultipartFields() {
+    return <String, String>{
+      'agency': agency,
+      'contact_person': contactPerson,
+      'phone': phone,
+      'city': city,
+      'region': region,
+      'street': street,
+      'designation': designation,
+      'email': email,
+      'profile_image': profileImage,
     };
   }
 }
@@ -109,11 +132,38 @@ class AgentsService {
         .toList();
   }
 
-  Future<void> createAgent(AgentPayload payload) async {
+  Future<void> createAgent(
+    AgentPayload payload, {
+    String? profileImageFilePath,
+  }) async {
+    if (profileImageFilePath != null && profileImageFilePath.trim().isNotEmpty) {
+      await ApiService.postMultipart(
+        '/api/agents',
+        fields: payload.toMultipartFields(),
+        fileFieldName: 'profileImage',
+        filePath: profileImageFilePath,
+      );
+      return;
+    }
+
     await ApiService.post('/api/agents', payload.toApiBody());
   }
 
-  Future<void> updateAgent(int id, AgentPayload payload) async {
+  Future<void> updateAgent(
+    int id,
+    AgentPayload payload, {
+    String? profileImageFilePath,
+  }) async {
+    if (profileImageFilePath != null && profileImageFilePath.trim().isNotEmpty) {
+      await ApiService.putMultipart(
+        '/api/agents/$id',
+        fields: payload.toMultipartFields(),
+        fileFieldName: 'profileImage',
+        filePath: profileImageFilePath,
+      );
+      return;
+    }
+
     await ApiService.put('/api/agents/$id', payload.toApiBody());
   }
 

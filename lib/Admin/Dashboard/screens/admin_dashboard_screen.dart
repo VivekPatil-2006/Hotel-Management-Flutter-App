@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter/material.dart';
 
 import '../../../api_service.dart';
@@ -139,13 +141,26 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
     return 250 * textScale;
   }
 
-  int _getMetricsPerPage(BuildContext context) {
-    final double width = MediaQuery.sizeOf(context).width;
-    if (width < 360) return 2;
-    if (width < 480) return 3;
-    if (width < 600) return 4;
-    if (width < 900) return 6;
-    return 9;
+  int _metricsCrossAxisCount(double width) {
+    if (width < 360) return 1;
+    if (width < 600) return 2;
+    if (width < 1024) return 3;
+    return 4;
+  }
+
+  double _metricsChildAspectRatio(double width) {
+    if (width < 360) return 1.05;
+    if (width < 480) return 1.15;
+    if (width < 720) return 1.2;
+    if (width < 1024) return 1.3;
+    return 1.4;
+  }
+
+  double _metricsSpacing(double width) {
+    if (width < 360) return 8;
+    if (width < 600) return 10;
+    if (width < 1024) return 12;
+    return 14;
   }
 
   @override
@@ -296,43 +311,15 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
       _StatTileData('Today Check-outs', _loading ? '...' : '${_totals.todayCheckouts}', Icons.logout, null),
     ];
 
-    final int metricsPerPage = _getMetricsPerPage(context);
     final double width = MediaQuery.sizeOf(context).width;
-
-    if (width >= 900 && metricsPerPage >= items.length) {
-      return Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Key Metrics',
-            style: Theme.of(context).textTheme.titleMedium?.copyWith(
-              fontWeight: FontWeight.w600,
-            ),
-          ),
-          const SizedBox(height: 12),
-          GridView.builder(
-            shrinkWrap: true,
-            physics: const NeverScrollableScrollPhysics(),
-            gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-              crossAxisCount: 3,
-              mainAxisSpacing: 12,
-              crossAxisSpacing: 12,
-              childAspectRatio: width < 1200 ? 1.1 : 1.3,
-            ),
-            itemCount: items.length,
-            itemBuilder: (BuildContext context, int index) {
-              return _StatTile(item: items[index]);
-            },
-          ),
-        ],
-      );
-    }
+    const int cardsPerPage = 4;
+    final int maxColumns = math.max(1, math.min(cardsPerPage, _metricsCrossAxisCount(width)));
+    final double spacing = _metricsSpacing(width);
+    final double childAspectRatio = _metricsChildAspectRatio(width);
 
     final List<List<_StatTileData>> pages = <List<_StatTileData>>[];
-    for (int i = 0; i < items.length; i += metricsPerPage) {
-      final int end = (i + metricsPerPage) > items.length
-          ? items.length
-          : i + metricsPerPage;
+    for (int i = 0; i < items.length; i += cardsPerPage) {
+      final int end = math.min(i + cardsPerPage, items.length);
       pages.add(items.sublist(i, end));
     }
 
@@ -348,18 +335,33 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
         const SizedBox(height: 12),
         LayoutBuilder(
           builder: (BuildContext context, BoxConstraints constraints) {
-            final double textScale = MediaQuery.textScalerOf(context)
-                .scale(1)
-                .clamp(1.0, 1.2);
-            final double cardHeight = width < 360
-                ? 260 * textScale
-                : width < 480
-                ? 280 * textScale
-                : width < 600
-                ? 300 * textScale
-                : width < 900
-                ? 320 * textScale
-                : 340 * textScale;
+            final double availableWidth = constraints.maxWidth;
+            final double cardHorizontalPadding = 24; // 12 padding on each side
+            final double cardVerticalPadding = 24;
+
+            double pageHeightFor(List<_StatTileData> pageItems) {
+              final int pageCrossAxisCount = math.min(
+                maxColumns,
+                math.max(1, pageItems.length),
+              );
+              final int rows = math.max(1, (pageItems.length / pageCrossAxisCount).ceil());
+              final double gridWidth = math.max(
+                0,
+                availableWidth - cardHorizontalPadding,
+              );
+              final double tileWidth = (gridWidth - spacing * (pageCrossAxisCount - 1)) /
+                  math.max(1, pageCrossAxisCount);
+              final double tileHeight = tileWidth / childAspectRatio;
+              final double gridHeight =
+                  (tileHeight * rows) + spacing * math.max(0, rows - 1);
+              return gridHeight + cardVerticalPadding;
+            }
+
+            double cardHeight = 0;
+            for (final List<_StatTileData> pageItems in pages) {
+              cardHeight = math.max(cardHeight, pageHeightFor(pageItems));
+            }
+            cardHeight = cardHeight.clamp(220, 420).toDouble();
 
             return SizedBox(
               height: cardHeight,
@@ -373,6 +375,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                 },
                 itemBuilder: (BuildContext context, int pageIndex) {
                   final List<_StatTileData> pageItems = pages[pageIndex];
+                  final int pageCrossAxisCount = math.min(
+                    maxColumns,
+                    math.max(1, pageItems.length),
+                  );
                   return Card(
                     elevation: 1,
                     shape: RoundedRectangleBorder(
@@ -384,10 +390,10 @@ class _AdminDashboardScreenState extends State<AdminDashboardScreen> {
                         itemCount: pageItems.length,
                         physics: const NeverScrollableScrollPhysics(),
                         gridDelegate: SliverGridDelegateWithFixedCrossAxisCount(
-                          crossAxisCount: 2,
-                          mainAxisSpacing: width < 360 ? 8 : 12,
-                          crossAxisSpacing: width < 360 ? 8 : 12,
-                          childAspectRatio: width < 360 ? 1.0 : 1.15,
+                          crossAxisCount: pageCrossAxisCount,
+                          mainAxisSpacing: spacing,
+                          crossAxisSpacing: spacing,
+                          childAspectRatio: childAspectRatio,
                         ),
                         itemBuilder: (BuildContext context, int index) {
                           return _StatTile(item: pageItems[index]);
